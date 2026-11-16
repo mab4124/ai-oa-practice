@@ -1,0 +1,10 @@
+[project]
+name = "eventhub"
+version = "0.3.0"
+description = "A small in-process event broker with consumer groups."
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

@@ -1,0 +1,45 @@
+id: eventhub-reliable-delivery
+title: "EventHub: Reliable Event Processing"
+language: python
+difficulty: hard
+category: feature-development
+secondary_categories:
+  - repository-comprehension
+estimated_minutes: 75
+summary: >-
+  Extend an at-most-once event broker into a reliable one with acknowledgements, retries
+  with backoff, a dead-letter queue, idempotent publishing and per-group delivery state.
+description: problem.md
+requirements:
+  - Published events are delivered to every consumer group.
+  - Acknowledged events are never redelivered to the same group.
+  - Failed events are redelivered and the attempt number is tracked per group.
+  - Redelivery follows the group's retry policy, including backoff delays.
+  - Events that exhaust their attempts enter the dead-letter queue with metadata intact.
+  - Publishing a duplicate event id is idempotent.
+  - Consumer groups keep fully independent delivery state.
+  - A failing handler never blocks other events or corrupts broker state.
+  - Unacknowledged deliveries time out and are retried when ack_timeout is set.
+  - Group statistics are accurate and always add up to the log length.
+starter_directory: starter/
+visible_tests_directory: starter/tests/
+evaluation_tests_directory: evaluation/
+reference_solution_directory: solution/
+protected_paths:
+  - tests/
+  - pyproject.toml
+runner:
+  profile: python-pytest
+  resources:
+    memory_mb: 512
+    cpu: 1
+    timeout_seconds: 20
+    case_timeout_seconds: 5
+scoring:
+  functional: 70
+  edge_cases: 15
+  code_quality: 15
+ai_policy:
+  mode: guided-tutor
+  allow_solution_code: false
+  allow_file_writes: false
