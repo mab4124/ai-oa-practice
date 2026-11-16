@@ -1,0 +1,47 @@
+id: taskflow-concurrent-scheduler
+title: "TaskFlow: Concurrent Job Scheduler"
+language: cpp
+difficulty: hard
+category: concurrency
+secondary_categories:
+  - feature-development
+estimated_minutes: 75
+summary: >-
+  A job scheduler built for sequential use serialises its workers, reorders equal-priority
+  jobs, overfills its queue, crashes on exceptions and loses jobs at shutdown. Make it a
+  correct concurrent scheduler.
+description: problem.md
+requirements:
+  - The job queue is bounded and submission never blocks.
+  - Multiple worker threads run jobs concurrently, up to the configured limit.
+  - Higher-priority jobs start first.
+  - Equal-priority jobs start in FIFO order.
+  - Submission is thread-safe.
+  - Job exceptions are recorded and never terminate workers.
+  - Submissions to a full queue are rejected with QueueFull.
+  - Shutdown drains accepted jobs and rejects later submissions.
+  - No accepted job is silently lost.
+starter_directory: starter/
+visible_tests_directory: starter/tests/
+evaluation_tests_directory: evaluation/
+reference_solution_directory: solution/
+protected_paths:
+  - tests/
+  - CMakeLists.txt
+runner:
+  profile: cpp-cmake-ctest
+  resources:
+    memory_mb: 768
+    cpu: 2
+    timeout_seconds: 40
+    case_timeout_seconds: 6
+    build_timeout_seconds: 180
+    pids: 128
+scoring:
+  functional: 70
+  edge_cases: 15
+  code_quality: 15
+ai_policy:
+  mode: guided-tutor
+  allow_solution_code: false
+  allow_file_writes: false
