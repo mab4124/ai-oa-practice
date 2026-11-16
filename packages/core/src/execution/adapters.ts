@@ -94,11 +94,12 @@ function expandCtestCase(testcase: JUnitCase, file: string | undefined): TestCas
     if (match?.[1]) {
       const name = match[1];
       const passed = match[2] === 'PASS';
+      const timedOut = !passed && /^timed out after \d+ ms$/.test(match[4]?.trim() ?? '');
       seen.set(name, {
         id: `${file ?? testcase.name}::${name}`,
         name,
         file,
-        status: passed ? 'passed' : 'failed',
+        status: passed ? 'passed' : timedOut ? 'timeout' : 'failed',
         durationMs: Number(match[3]),
         message: passed ? undefined : match[4]?.trim() || 'Test failed.',
       });
