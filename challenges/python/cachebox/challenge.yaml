@@ -1,0 +1,43 @@
+id: cachebox-cache-invalidation
+title: "CacheBox: Fix Cache Invalidation"
+language: python
+difficulty: medium
+category: bug-fixing
+secondary_categories:
+  - repository-comprehension
+estimated_minutes: 40
+summary: >-
+  An in-memory cache with TTL expiry and LRU eviction returns stale data, evicts the wrong
+  entries and reports wrong statistics. Find and fix the defects.
+description: problem.md
+requirements:
+  - Expired entries are never returned and expire exactly at their deadline.
+  - Expired entries are removed consistently and are never counted as live.
+  - The least recently used live entry is evicted; reads and writes refresh recency.
+  - Updating an existing key never evicts another entry or changes the item count.
+  - The cache never holds more than max_size entries.
+  - Hit, miss, eviction and expiration counters are accurate.
+  - Zero, negative and non-numeric TTL values raise ValueError.
+  - Public operations are thread-safe and get_or_set computes a missing key once.
+starter_directory: starter/
+visible_tests_directory: starter/tests/
+evaluation_tests_directory: evaluation/
+reference_solution_directory: solution/
+protected_paths:
+  - tests/
+  - pyproject.toml
+runner:
+  profile: python-pytest
+  resources:
+    memory_mb: 512
+    cpu: 1
+    timeout_seconds: 20
+    case_timeout_seconds: 8
+scoring:
+  functional: 70
+  edge_cases: 15
+  code_quality: 15
+ai_policy:
+  mode: guided-tutor
+  allow_solution_code: false
+  allow_file_writes: false

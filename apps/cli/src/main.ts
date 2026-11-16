@@ -1,0 +1,214 @@
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { parseArgs } from 'node:util';
+import {
+  CATEGORY_LABELS,
+  LANGUAGE_LABELS,
+  RepoJudge,
+  RepoJudgeError,
+  errorMessage,
+  prefixedConsoleLogger,
+  type LogChannel,
+} from '@repojudge/core';
+import { color, print, printDoctor, printError, printVerification, table } from './output';
+
+const VERSION = '0.1.0';
+
+const HELP = `RepoJudge ${VERSION} - repository-based engineering practice, locally.
+
+Usage: repojudge <command> [options]
+
+Setup
+  doctor                         Check Git, Docker, images, Ollama and the data directory
+  images build [language]        Build the execution images (cpp | python | nodejs)
+  db migrate                     Create or upgrade the local database
+
+Challenges
+  challenges list [--language L] [--difficulty D] [--category C]
+  challenges show <challenge-id>
+  challenges verify [challenge-id]   Verify bundles end to end in Docker
+
+Global options
+  --data-dir <path>              Use a different data directory (default ~/.repojudge)
+  --json                         Machine-readable output where supported
+  --verbose                      Log core activity to stderr
+  -h, --help                     Show this help
+  -v, --version                  Show the version
+`;
+
+/** Locate the folder holding the built-in `challenges/` and `docker/` directories. */
+export function findAssetsDir(startDir: string): string {
+  const fromEnv = process.env.REPOJUDGE_ASSETS;
+  if (fromEnv) return path.resolve(fromEnv);
+  let dir = startDir;
+  for (let i = 0; i < 6; i++) {
+    if (fs.existsSync(path.join(dir, 'challenges')) && fs.existsSync(path.join(dir, 'docker'))) return dir;
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  throw new RepoJudgeError('INVALID_INPUT', 'Could not find the RepoJudge challenges folder.', {
+    hint: 'Run the CLI from a RepoJudge checkout or set REPOJUDGE_ASSETS to its path.',
+  });
+}
+
+interface Context {
+  core: RepoJudge;
+  json: boolean;
+  positionals: string[];
+  values: Record<string, string | boolean | undefined>;
+}
+
+async function cmdDoctor(ctx: Context): Promise<number> {
+  const report = await ctx.core.doctor();
+  if (ctx.json) print(JSON.stringify(report, null, 2));
+  else printDoctor(report);
+  return report.coreReady ? 0 : 1;
+}
+
+async function cmdImages(ctx: Context): Promise<number> {
+  const [sub, language] = ctx.positionals;
+  if (sub !== 'build') throw new RepoJudgeError('INVALID_INPUT', 'Usage: repojudge images build [cpp|python|nodejs]');
+  const profiles = { cpp: 'cpp-cmake-ctest', python: 'python-pytest', nodejs: 'node-test' } as const;
+  if (language && !(language in profiles)) throw new RepoJudgeError('INVALID_INPUT', `Unknown language "${language}". Use cpp, python or nodejs.`);
+  const selected = language ? [profiles[language as keyof typeof profiles]] : undefined;
+  print('Building execution images. This downloads base images the first time.');
+  await ctx.core.buildImages(selected, (profile, line) => {
+    if (ctx.values.verbose) printError(`[${profile}] ${line}`);
+  });
+  print(color.green('Execution images are ready.'));
+  return 0;
+}
+
+async function cmdDb(ctx: Context): Promise<number> {
+  if (ctx.positionals[0] !== 'migrate') throw new RepoJudgeError('INVALID_INPUT', 'Usage: repojudge db migrate');
+  const applied = ctx.core.db.migrate();
+  print(applied.length ? `Applied migration(s): ${applied.join(', ')}` : 'The database is up to date.');
+  print(`Schema version ${ctx.core.db.schemaVersion()} at ${ctx.core.paths.database}`);
+  return 0;
+}
+
+async function cmdChallenges(ctx: Context): Promise<number> {
+  const [sub, id] = ctx.positionals;
+  const { core } = ctx;
+  if (sub === 'list' || sub === undefined) {
+    const challenges = core.catalog.list({
+      language: ctx.values.language as never,
+      difficulty: ctx.values.difficulty as never,
+      category: ctx.values.category as never,
+    });
+    if (ctx.json) {
+      print(JSON.stringify(challenges.map(({ id: cid, title, language, difficulty, category, estimatedMinutes, summary, source }) => ({ id: cid, title, language, difficulty, category, estimatedMinutes, summary, source })), null, 2));
+    } else {
+      print(table(['ID', 'TITLE', 'LANGUAGE', 'DIFFICULTY', 'CATEGORY', 'MIN'], challenges.map((c) => [c.id, c.title, LANGUAGE_LABELS[c.language], c.difficulty, CATEGORY_LABELS[c.category], String(c.estimatedMinutes)])));
+      for (const error of core.catalog.errors()) printError(color.yellow(`warning: ${error.message}`));
+    }
+    return 0;
+  }
+  if (sub === 'show') {
+    if (!id) throw new RepoJudgeError('INVALID_INPUT', 'Usage: repojudge challenges show <challenge-id>');
+    const c = core.catalog.get(id);
+    print(color.bold(c.title));
+    print(`${LANGUAGE_LABELS[c.language]} | ${c.difficulty} | ${CATEGORY_LABELS[c.category]} | about ${c.estimatedMinutes} minutes`);
+    print();
+    print(core.catalog.readDescription(id).trim());
+    return 0;
+  }
+  if (sub === 'verify') {
+    const targets = id ? [core.catalog.get(id)] : core.catalog.list().filter((c) => c.source === 'builtin');
+    let failures = 0;
+    const all = [];
+    for (const challenge of targets) {
+      const verification = await core.verifyChallenge(challenge.id);
+      all.push(verification);
+      if (!ctx.json) {
+        printVerification(verification);
+        print();
+      }
+      if (!verification.ok) failures++;
+    }
+    if (ctx.json) print(JSON.stringify(all, null, 2));
+    else print(failures === 0 ? color.green(`All ${targets.length} challenge(s) verified.`) : color.red(`${failures} of ${targets.length} challenge(s) failed verification.`));
+    return failures === 0 ? 0 : 1;
+  }
+  throw new RepoJudgeError('INVALID_INPUT', `Unknown challenges command "${sub}".`);
+}
+
+const COMMANDS: Record<string, (ctx: Context) => Promise<number>> = {
+  doctor: cmdDoctor,
+  images: cmdImages,
+  db: cmdDb,
+  challenges: cmdChallenges,
+};
+
+export async function main(argv: string[]): Promise<number> {
+  let parsed;
+  try {
+    parsed = parseArgs({
+      args: argv,
+      allowPositionals: true,
+      options: {
+        help: { type: 'boolean', short: 'h' },
+        version: { type: 'boolean', short: 'v' },
+        json: { type: 'boolean' },
+        verbose: { type: 'boolean' },
+        'data-dir': { type: 'string' },
+        language: { type: 'string' },
+        difficulty: { type: 'string' },
+        category: { type: 'string' },
+      },
+    });
+  } catch (error) {
+    printError(`error: ${errorMessage(error)}`);
+    printError('Run "repojudge --help" for usage.');
+    return 2;
+  }
+
+  const { values, positionals } = parsed;
+  if (values.version) {
+    print(VERSION);
+    return 0;
+  }
+  const [command, ...rest] = positionals;
+  if (values.help || !command) {
+    print(HELP);
+    return command || values.help ? 0 : 2;
+  }
+  const handler = COMMANDS[command];
+  if (!handler) {
+    printError(`error: unknown command "${command}".`);
+    printError('Run "repojudge --help" for usage.');
+    return 2;
+  }
+
+  let core: RepoJudge | undefined;
+  try {
+    const channels = new Set<LogChannel>(values.verbose ? ['main', 'execution', 'ai', 'debug'] : []);
+    core = RepoJudge.open({
+      dataDir: values['data-dir'],
+      assetsDir: findAssetsDir(__dirname),
+      logger: prefixedConsoleLogger(channels),
+    });
+    if (core.settingsWarning) printError(color.yellow(`warning: ${core.settingsWarning}`));
+    return await handler({ core, json: Boolean(values.json), positionals: rest, values });
+  } catch (error) {
+    printError(color.red(`error: ${errorMessage(error)}`));
+    if (error instanceof RepoJudgeError && error.hint) printError(error.hint);
+    if (values.verbose && error instanceof Error && error.stack) printError(error.stack);
+    return 1;
+  } finally {
+    core?.close();
+  }
+}
+
+if (require.main === module) {
+  main(process.argv.slice(2)).then(
+    (code) => {
+      process.exitCode = code;
+    },
+    (error) => {
+      printError(`fatal: ${errorMessage(error)}`);
+      process.exitCode = 1;
+    },
+  );
+}

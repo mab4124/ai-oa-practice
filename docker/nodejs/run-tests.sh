@@ -34,13 +34,16 @@ phase() {
   return "$phase_code"
 }
 
-# emit_report <suite> <junit-file>
-emit_report() {
-  if [ -f "$2" ]; then
-    echo "${M}report $1 begin"
-    base64 "$2"
+# emit_reports <suite>: one report per test file, each tagged with the file it came from.
+emit_reports() {
+  for name_file in "$OUT/$1".*.name; do
+    [ -f "$name_file" ] || continue
+    report="${name_file%.name}.xml"
+    [ -f "$report" ] || continue
+    echo "${M}report $1 begin $(cat "$name_file")"
+    base64 "$report"
     echo "${M}report $1 end"
-  fi
+  done
 }
 
 phase syntax 60 node /opt/repojudge/syntax-check.cjs /workspace || exit 0
@@ -50,16 +53,12 @@ CASE_TIMEOUT_MS=$((CASE_TIMEOUT * 1000))
 for spec in "$@"; do
   suite="${spec%%=*}"
   files="${spec#*=}"
-  report="$OUT/$suite.xml"
   old_ifs="$IFS"
   IFS=','
   # shellcheck disable=SC2086 # deliberate word splitting on commas only
   set -- $files
   IFS="$old_ifs"
-  phase "test:$suite" "$SUITE_TIMEOUT" node --test \
-    --test-reporter=spec --test-reporter-destination=stdout \
-    --test-reporter=junit --test-reporter-destination="$report" \
-    --test-timeout="$CASE_TIMEOUT_MS" "$@"
-  emit_report "$suite" "$report"
+  phase "test:$suite" "$SUITE_TIMEOUT" sh /opt/repojudge/run-suite.sh "$OUT" "$suite" "$CASE_TIMEOUT_MS" "$@"
+  emit_reports "$suite"
 done
 exit 0

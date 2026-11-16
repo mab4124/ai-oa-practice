@@ -5,8 +5,8 @@ FROM node:22-alpine
 RUN apk add --no-cache coreutils \
     && adduser -D -u 10001 -h /tmp runner
 
-COPY run-tests.sh syntax-check.cjs /opt/repojudge/
-RUN chmod 0555 /opt/repojudge/run-tests.sh /opt/repojudge/syntax-check.cjs
+COPY run-tests.sh run-suite.sh syntax-check.cjs /opt/repojudge/
+RUN chmod 0555 /opt/repojudge/run-tests.sh /opt/repojudge/run-suite.sh /opt/repojudge/syntax-check.cjs
 
 USER 10001:10001
 WORKDIR /workspace
