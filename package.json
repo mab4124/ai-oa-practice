@@ -19,13 +19,14 @@
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:docker": "vitest run --project docker",
-    "test:extension": "npm run build && node scripts/prepare-extension.mjs && node apps/vscode-extension/test/runTests.cjs",
+    "test:extension": "npm run build && node apps/vscode-extension/test/runTests.cjs",
     "lint": "eslint .",
     "docker:build": "node apps/cli/dist/repojudge.cjs images build",
     "verify:challenges": "node apps/cli/dist/repojudge.cjs challenges verify",
     "db:migrate": "node apps/cli/dist/repojudge.cjs db migrate",
     "doctor": "node apps/cli/dist/repojudge.cjs doctor",
-    "package": "npm run build && node scripts/package-extension.mjs"
+    "package": "npm run build && node scripts/package-extension.mjs",
+    "test:all": "npm run lint && npm run test && npm run test:extension && npm run verify:challenges"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

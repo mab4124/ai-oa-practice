@@ -1,0 +1,213 @@
+{
+  "name": "repojudge",
+  "displayName": "RepoJudge",
+  "description": "Local-first practice for repository-based coding assessments: real multi-file challenges, sandboxed tests, and a guided AI tutor that runs on Ollama.",
+  "version": "0.1.0",
+  "publisher": "repojudge",
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mab4124/repojudge.git"
+  },
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "Education",
+    "Testing",
+    "Other"
+  ],
+  "keywords": [
+    "assessment",
+    "interview",
+    "practice",
+    "debugging",
+    "ollama"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Browsing challenges works everywhere. Running tests and imported repositories asks for confirmation in untrusted workspaces."
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "repojudge",
+          "title": "RepoJudge",
+          "icon": "resources/repojudge.svg"
+        }
+      ]
+    },
+    "views": {
+      "repojudge": [
+        {
+          "id": "repojudge.challenges",
+          "name": "Challenges"
+        },
+        {
+          "id": "repojudge.session",
+          "name": "Current Session"
+        },
+        {
+          "id": "repojudge.tutor",
+          "name": "AI Tutor",
+          "type": "webview"
+        },
+        {
+          "id": "repojudge.results",
+          "name": "Assessment Results",
+          "type": "webview"
+        },
+        {
+          "id": "repojudge.history",
+          "name": "Practice History"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "repojudge.session",
+        "contents": "No RepoJudge session is open in this window.\n[Browse Challenges](command:repojudge.challenges.focus)\n[Start From Current Workspace](command:repojudge.startFromWorkspace)\n[Import From GitHub](command:repojudge.importGitHub)"
+      },
+      {
+        "view": "repojudge.history",
+        "contents": "Your past sessions appear here."
+      }
+    ],
+    "commands": [
+      { "command": "repojudge.refreshChallenges", "title": "Refresh Challenges", "category": "RepoJudge", "icon": "$(refresh)" },
+      { "command": "repojudge.filterChallenges", "title": "Filter Challenges", "category": "RepoJudge", "icon": "$(filter)" },
+      { "command": "repojudge.clearFilters", "title": "Clear Challenge Filters", "category": "RepoJudge", "icon": "$(clear-all)" },
+      { "command": "repojudge.openChallenge", "title": "Open Challenge", "category": "RepoJudge" },
+      { "command": "repojudge.startPractice", "title": "Start Practice", "category": "RepoJudge", "icon": "$(play)" },
+      { "command": "repojudge.startTimed", "title": "Start Timed Assessment", "category": "RepoJudge", "icon": "$(watch)" },
+      { "command": "repojudge.viewRequirements", "title": "View Requirements", "category": "RepoJudge", "icon": "$(book)" },
+      { "command": "repojudge.resetWorkspace", "title": "Reset Workspace", "category": "RepoJudge", "icon": "$(discard)" },
+      { "command": "repojudge.runTests", "title": "Run Tests", "category": "RepoJudge", "icon": "$(beaker)" },
+      { "command": "repojudge.submit", "title": "Submit Attempt", "category": "RepoJudge", "icon": "$(check-all)" },
+      { "command": "repojudge.showSession", "title": "Show Current Session", "category": "RepoJudge" },
+      { "command": "repojudge.showChanges", "title": "Show My Changes", "category": "RepoJudge", "icon": "$(diff)" },
+      { "command": "repojudge.openChangedFileDiff", "title": "Open Diff Against Starter", "category": "RepoJudge" },
+      { "command": "repojudge.openWorkspace", "title": "Open Session Workspace", "category": "RepoJudge", "icon": "$(folder-opened)" },
+      { "command": "repojudge.openReport", "title": "Open Assessment Report", "category": "RepoJudge" },
+      { "command": "repojudge.startFromWorkspace", "title": "Start Challenge From Current Workspace", "category": "RepoJudge" },
+      { "command": "repojudge.importGitHub", "title": "Import Repository From GitHub", "category": "RepoJudge" },
+      { "command": "repojudge.doctor", "title": "Check Dependencies (Doctor)", "category": "RepoJudge" },
+      { "command": "repojudge.buildImages", "title": "Build Execution Images", "category": "RepoJudge" },
+      { "command": "repojudge.selectModel", "title": "Select AI Model", "category": "RepoJudge" },
+      { "command": "repojudge.ollamaSetup", "title": "Ollama Setup Guide", "category": "RepoJudge" },
+      { "command": "repojudge.ai.explainRepository", "title": "Explain This Repository", "category": "RepoJudge AI" },
+      { "command": "repojudge.ai.explainSelection", "title": "Explain Selected Code", "category": "RepoJudge AI" },
+      { "command": "repojudge.ai.explainFunction", "title": "Explain Current Function", "category": "RepoJudge AI" },
+      { "command": "repojudge.ai.findRelevantFiles", "title": "Find Relevant Files", "category": "RepoJudge AI" },
+      { "command": "repojudge.ai.explainError", "title": "Explain This Error", "category": "RepoJudge AI" },
+      { "command": "repojudge.ai.hint", "title": "Ask for a Hint", "category": "RepoJudge AI" },
+      { "command": "repojudge.ai.reviewFile", "title": "Review Current File", "category": "RepoJudge AI" },
+      { "command": "repojudge.ai.reviewChanges", "title": "Review My Changes", "category": "RepoJudge AI" },
+      { "command": "repojudge.ai.explainTestFailure", "title": "Explain This Test Failure", "category": "RepoJudge AI" }
+    ],
+    "menus": {
+      "view/title": [
+        { "command": "repojudge.filterChallenges", "when": "view == repojudge.challenges", "group": "navigation@1" },
+        { "command": "repojudge.clearFilters", "when": "view == repojudge.challenges && repojudge.filtersActive", "group": "navigation@2" },
+        { "command": "repojudge.refreshChallenges", "when": "view == repojudge.challenges", "group": "navigation@3" },
+        { "command": "repojudge.runTests", "when": "view == repojudge.session && repojudge.sessionActive", "group": "navigation@1" },
+        { "command": "repojudge.showChanges", "when": "view == repojudge.session && repojudge.hasSession", "group": "navigation@2" },
+        { "command": "repojudge.submit", "when": "view == repojudge.session && repojudge.sessionActive", "group": "navigation@3" }
+      ],
+      "view/item/context": [
+        { "command": "repojudge.startPractice", "when": "view == repojudge.challenges && viewItem == challenge", "group": "inline@1" },
+        { "command": "repojudge.startTimed", "when": "view == repojudge.challenges && viewItem == challenge", "group": "inline@2" },
+        { "command": "repojudge.openChallenge", "when": "view == repojudge.challenges && viewItem == challenge", "group": "1_open@1" },
+        { "command": "repojudge.startPractice", "when": "view == repojudge.challenges && viewItem == challenge", "group": "1_open@2" },
+        { "command": "repojudge.startTimed", "when": "view == repojudge.challenges && viewItem == challenge", "group": "1_open@3" },
+        { "command": "repojudge.viewRequirements", "when": "view == repojudge.challenges && viewItem == challenge", "group": "2_info@1" },
+        { "command": "repojudge.resetWorkspace", "when": "view == repojudge.challenges && viewItem == challenge", "group": "3_danger@1" },
+        { "command": "repojudge.openWorkspace", "when": "view == repojudge.history && viewItem =~ /^session/", "group": "inline@1" },
+        { "command": "repojudge.openReport", "when": "view == repojudge.history && viewItem == session-submitted", "group": "1@1" },
+        { "command": "repojudge.resetWorkspace", "when": "view == repojudge.history && viewItem == session-active", "group": "3_danger@1" }
+      ],
+      "editor/context": [
+        { "submenu": "repojudge.ai", "when": "repojudge.hasSession", "group": "navigation@100" }
+      ],
+      "repojudge.ai": [
+        { "command": "repojudge.ai.explainSelection", "when": "editorHasSelection" },
+        { "command": "repojudge.ai.explainFunction" },
+        { "command": "repojudge.ai.explainError", "when": "editorHasSelection" },
+        { "command": "repojudge.ai.reviewFile" },
+        { "command": "repojudge.ai.hint" }
+      ],
+      "testing/item/context": [
+        { "command": "repojudge.ai.explainTestFailure", "when": "controllerId == repojudge && testMessage" }
+      ],
+      "commandPalette": [
+        { "command": "repojudge.openChallenge", "when": "false" },
+        { "command": "repojudge.openChangedFileDiff", "when": "false" },
+        { "command": "repojudge.ai.explainTestFailure", "when": "false" }
+      ]
+    },
+    "submenus": [
+      { "id": "repojudge.ai", "label": "RepoJudge AI Tutor" }
+    ],
+    "configuration": {
+      "title": "RepoJudge",
+      "properties": {
+        "repojudge.dataDirectory": {
+          "type": "string",
+          "default": "",
+          "description": "Where RepoJudge keeps sessions, workspaces and its database. Empty uses REPOJUDGE_HOME or ~/.repojudge.",
+          "scope": "machine"
+        },
+        "repojudge.openInNewWindow": {
+          "type": "string",
+          "enum": ["ask", "always", "never"],
+          "default": "ask",
+          "description": "Whether a challenge workspace opens in a new VS Code window."
+        },
+        "repojudge.assessment.autoSubmitOnExpiry": {
+          "type": "boolean",
+          "default": true,
+          "description": "Submit a timed assessment automatically when its time runs out (as a real assessment would)."
+        },
+        "repojudge.docker.path": { "type": "string", "default": "docker", "description": "Docker CLI executable.", "scope": "machine" },
+        "repojudge.git.path": { "type": "string", "default": "git", "description": "Git executable.", "scope": "machine" },
+        "repojudge.ai.enabled": { "type": "boolean", "default": true, "description": "Enable the AI tutor (requires a local Ollama)." },
+        "repojudge.ai.endpoint": { "type": "string", "default": "http://localhost:11434", "description": "Ollama endpoint.", "scope": "machine" },
+        "repojudge.ai.allowNonLocalEndpoint": {
+          "type": "boolean",
+          "default": false,
+          "description": "Allow an Ollama endpoint that is not on this machine. Your code is sent to it.",
+          "scope": "machine"
+        },
+        "repojudge.ai.model": { "type": "string", "default": "", "description": "Installed Ollama model used by the tutor. Use \"RepoJudge: Select AI Model\"." },
+        "repojudge.ai.temperature": { "type": "number", "default": 0.2, "minimum": 0, "maximum": 2 },
+        "repojudge.ai.contextTokens": { "type": "number", "default": 8192, "minimum": 1024, "description": "Context window requested from Ollama (num_ctx)." },
+        "repojudge.ai.maxResponseTokens": { "type": "number", "default": 900, "minimum": 64, "description": "Maximum tokens per tutor answer." },
+        "repojudge.ai.streaming": { "type": "boolean", "default": true, "description": "Stream tutor answers as they are generated." },
+        "repojudge.ai.validateResponses": {
+          "type": "boolean",
+          "default": true,
+          "description": "Check tutor answers against the guided-tutor policy (no solutions, patches or large code)."
+        },
+        "repojudge.ai.maxCodeBlockLines": { "type": "number", "default": 14, "minimum": 3, "description": "Longest code block the tutor may show." },
+        "repojudge.ai.sensitivePaths": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "description": "Extra paths (globs) never sent to the model, in addition to .env files, keys and credentials."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "echo built by the root package script"
+  }
+}

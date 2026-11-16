@@ -1,0 +1,91 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vscode = require('vscode');
+
+const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', '..', 'package.json'), 'utf8'));
+
+describe('RepoJudge extension', function () {
+  let api;
+  let practice;
+
+  before(async function () {
+    const extension = vscode.extensions.getExtension('repojudge.repojudge');
+    assert.ok(extension, 'the extension is installed in the test host');
+    api = await extension.activate();
+    assert.ok(api, 'activate() returned the test API');
+  });
+
+  it('activates and discovers the six built-in challenges', function () {
+    assert.equal(api.challengeCount(), 6);
+  });
+
+  it('registers every contributed command', async function () {
+    const registered = new Set(await vscode.commands.getCommands(true));
+    for (const command of manifest.contributes.commands) {
+      assert.ok(registered.has(command.command), `${command.command} is registered`);
+    }
+  });
+
+  it('contributes an Activity Bar container with five views', async function () {
+    const views = manifest.contributes.views.repojudge.map((v) => v.id);
+    assert.deepEqual(views, ['repojudge.challenges', 'repojudge.session', 'repojudge.tutor', 'repojudge.results', 'repojudge.history']);
+    for (const id of views) await vscode.commands.executeCommand(`${id}.focus`);
+  });
+
+  it('creates a practice session with an isolated workspace', async function () {
+    practice = await vscode.commands.executeCommand('repojudge.startPractice', 'cachebox-cache-invalidation', { open: false });
+    assert.ok(practice, 'a session was returned');
+    assert.equal(practice.type, 'practice');
+    assert.ok(fs.existsSync(path.join(practice.workspacePath, 'cachebox', 'cache.py')));
+    assert.ok(!fs.existsSync(path.join(practice.workspacePath, 'evaluation')));
+    api.setSession(practice);
+    assert.equal(api.currentSession().id, practice.id);
+  });
+
+  it('shows the session in the status bar', async function () {
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    assert.match(api.statusBarText(), /RepoJudge \| CacheBox \| practice/);
+  });
+
+  it('shows the countdown for a timed assessment and keeps AI off by default', async function () {
+    const timed = await vscode.commands.executeCommand('repojudge.startTimed', 'rateguard-rate-limiting', { open: false, minutes: 30, aiEnabled: false });
+    assert.equal(timed.aiEnabled, false);
+    api.setSession(timed);
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    assert.match(api.statusBarText(), /RateGuard \| (29|30):\d\d remaining/);
+    api.setSession(practice);
+  });
+
+  it('runs the doctor checks', async function () {
+    const report = await vscode.commands.executeCommand('repojudge.doctor');
+    assert.ok(report.checks.some((c) => c.id === 'git' && c.status === 'ok'));
+    assert.ok(report.checks.some((c) => c.id === 'challenges' && c.status === 'ok'));
+  });
+
+  it('keeps working when Ollama is unavailable', async function () {
+    const status = await api.core.aiStatus();
+    // Whether or not Ollama runs on this machine, the call must not throw.
+    assert.equal(typeof status.reachable, 'boolean');
+    await vscode.commands.executeCommand('repojudge.tutor.focus');
+  });
+
+  it('runs the visible tests in Docker and reports results', async function () {
+    const docker = await api.core.docker.status();
+    if (!docker.available) this.skip();
+    const result = await vscode.commands.executeCommand('repojudge.runTests');
+    assert.ok(result, 'a result was returned');
+    assert.notEqual(result.status, 'infrastructure-error', result.infrastructureMessage);
+    assert.equal(result.total, 16);
+    assert.ok(result.failed > 0, 'the starter still has its defects');
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    assert.match(api.statusBarText(), new RegExp(`${result.passed}/${result.total}`));
+  });
+
+  it('resets the workspace without touching the original challenge', async function () {
+    const file = path.join(practice.workspacePath, 'cachebox', 'cache.py');
+    fs.writeFileSync(file, '# broken\n');
+    await api.core.resetSession(practice.id);
+    assert.match(fs.readFileSync(file, 'utf8'), /class Cache/);
+  });
+});

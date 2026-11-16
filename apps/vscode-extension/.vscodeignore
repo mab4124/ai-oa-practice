@@ -1,0 +1,8 @@
+src/**
+test/**
+tsconfig.json
+**/*.map
+**/*.ts
+.vscode-test/**
+node_modules/**
+bundled/challenges/**/build/**

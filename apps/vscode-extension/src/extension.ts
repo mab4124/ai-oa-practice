@@ -1,0 +1,106 @@
+import * as vscode from 'vscode';
+import { errorMessage, type RepoJudge, type Session } from '@repojudge/core';
+import { STARTER_SCHEME, StarterContentProvider, registerCommands } from './commands';
+import { Host } from './host';
+import { SessionStatusBar } from './statusBar';
+import { RepoJudgeTesting } from './testing';
+import { ChallengeTreeProvider } from './views/challengeTree';
+import { HistoryTreeProvider } from './views/historyTree';
+import { ResultsViewProvider } from './views/resultsView';
+import { SessionTreeProvider } from './views/sessionTree';
+import { TutorViewProvider } from './views/tutorView';
+
+/** Returned from activate() so integration tests can inspect state. */
+export interface RepoJudgeExtensionApi {
+  core: RepoJudge;
+  currentSession(): Session | undefined;
+  setSession(session: Session | undefined): void;
+  statusBarText(): string;
+  challengeCount(): number;
+}
+
+export async function activate(context: vscode.ExtensionContext): Promise<RepoJudgeExtensionApi | undefined> {
+  let host: Host;
+  try {
+    host = new Host(context);
+  } catch (error) {
+    void vscode.window.showErrorMessage(`RepoJudge could not start: ${errorMessage(error)}`);
+    return undefined;
+  }
+  context.subscriptions.push(host);
+
+  const challenges = new ChallengeTreeProvider(host);
+  const sessionTree = new SessionTreeProvider(host);
+  const history = new HistoryTreeProvider(host);
+  const tutor = new TutorViewProvider(host);
+  const results = new ResultsViewProvider(host);
+
+  context.subscriptions.push(
+    vscode.window.createTreeView('repojudge.challenges', { treeDataProvider: challenges, showCollapseAll: true }),
+    vscode.window.createTreeView('repojudge.session', { treeDataProvider: sessionTree }),
+    vscode.window.createTreeView('repojudge.history', { treeDataProvider: history }),
+    vscode.window.registerWebviewViewProvider('repojudge.tutor', tutor, { webviewOptions: { retainContextWhenHidden: true } }),
+    vscode.window.registerWebviewViewProvider('repojudge.results', results),
+    vscode.workspace.registerTextDocumentContentProvider(STARTER_SCHEME, new StarterContentProvider(host)),
+  );
+
+  const refreshViews = (): void => {
+    sessionTree.refresh();
+    history.refresh();
+  };
+  const { runTests, submit } = registerCommands(context, { host, challenges, tutor, refreshViews });
+
+  const testing = new RepoJudgeTesting(host, (files, token) => runTests(files, token));
+  context.subscriptions.push(testing);
+
+  const statusBar = new SessionStatusBar(host, (sessionId) => {
+    const auto = vscode.workspace.getConfiguration('repojudge').get<boolean>('assessment.autoSubmitOnExpiry', true);
+    if (auto) {
+      void vscode.window.showWarningMessage('Time is up. RepoJudge is submitting your assessment.');
+      void submit(sessionId, { confirm: false, reason: '(time limit reached)' });
+    } else {
+      void vscode.window.showWarningMessage('Time is up for this assessment.', 'Submit Now').then((choice) => {
+        if (choice) void submit(sessionId, { confirm: false });
+      });
+    }
+  });
+  context.subscriptions.push(statusBar);
+
+  // Keep the changed-files list and the timer view fresh while the candidate works.
+  let pending: NodeJS.Timeout | undefined;
+  context.subscriptions.push(
+    vscode.workspace.onDidSaveTextDocument((document) => {
+      if (!host.isInSessionWorkspace(document.uri)) return;
+      if (pending) clearTimeout(pending);
+      pending = setTimeout(() => {
+        const session = host.currentSession;
+        if (session) host.core.sessions.touch(session.id);
+        void sessionTree.reloadChangedFiles();
+        testing.discover();
+      }, 500);
+    }),
+    vscode.workspace.onDidChangeWorkspaceFolders(() => host.restoreSessionForWorkspace()),
+    { dispose: () => pending && clearTimeout(pending) },
+  );
+  const clock = setInterval(() => sessionTree.refresh(), 30_000);
+  context.subscriptions.push({ dispose: () => clearInterval(clock) });
+
+  host.setSession(host.currentSession);
+
+  // Remove containers or staging directories left behind by a crashed window.
+  void host.core.cleanupLeftovers().then(({ containers, stages }) => {
+    if (containers || stages) host.channels.execution.appendLine(`Cleaned up ${containers} container(s) and ${stages} staging folder(s) left from an earlier run.`);
+  });
+
+  return {
+    core: host.core,
+    currentSession: () => host.currentSession,
+    setSession: (session) => host.setSession(session),
+    statusBarText: () => statusBar.text,
+    challengeCount: () => host.core.catalog.list().length,
+  };
+}
+
+export function deactivate(): void {
+  // Disposables registered on the context are cleaned up by VS Code.
+}
