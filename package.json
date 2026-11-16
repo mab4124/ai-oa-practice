@@ -1,0 +1,44 @@
+{
+  "name": "repojudge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local-first, repository-based software engineering assessment practice for VS Code.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run typecheck && npm run bundle",
+    "typecheck": "tsc -p packages/core/tsconfig.json --noEmit && tsc -p apps/cli/tsconfig.json --noEmit && tsc -p apps/vscode-extension/tsconfig.json --noEmit",
+    "bundle": "node scripts/bundle.mjs",
+    "watch": "node scripts/bundle.mjs --watch",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:docker": "vitest run --project docker",
+    "test:extension": "npm run build && node scripts/prepare-extension.mjs && node apps/vscode-extension/test/runTests.cjs",
+    "lint": "eslint .",
+    "docker:build": "node apps/cli/dist/repojudge.cjs images build",
+    "verify:challenges": "node apps/cli/dist/repojudge.cjs challenges verify",
+    "db:migrate": "node apps/cli/dist/repojudge.cjs db migrate",
+    "doctor": "node apps/cli/dist/repojudge.cjs doctor",
+    "package": "npm run build && node scripts/package-extension.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "@types/mocha": "^10.0.0",
+    "@types/node": "^22.0.0",
+    "@types/vscode": "1.96.0",
+    "@vscode/test-electron": "^2.4.0",
+    "@vscode/vsce": "^3.0.0",
+    "esbuild": "^0.25.0",
+    "eslint": "^9.0.0",
+    "mocha": "^11.0.0",
+    "typescript": "^5.6.0",
+    "typescript-eslint": "^8.0.0",
+    "vitest": "^3.0.0"
+  }
+}

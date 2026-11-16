@@ -1,0 +1,24 @@
+node_modules/
+dist/
+out/
+*.vsix
+*.tsbuildinfo
+.vscode-test/
+coverage/
+
+# Assets copied into the extension folder at package time (source of truth is the repo root)
+apps/vscode-extension/bundled/
+
+# Local RepoJudge data created by tests or dev runs
+.repojudge/
+.repojudge-dev/
+
+# Build output from running challenges locally outside Docker
+challenges/**/build/
+challenges/**/__pycache__/
+challenges/**/.pytest_cache/
+
+.env
+.env.*
+.DS_Store
+Thumbs.db

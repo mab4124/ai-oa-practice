@@ -1,0 +1,17 @@
+{
+  "name": "@repojudge/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RepoJudge local core: challenges, workspaces, sessions, execution, indexing, AI tutor and evaluation.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "fast-xml-parser": "^5.0.0",
+    "node-sqlite3-wasm": "^0.8.0",
+    "yaml": "^2.5.0",
+    "zod": "^4.0.0"
+  }
+}

@@ -1,0 +1,46 @@
+export type RepoJudgeErrorCode =
+  | 'INVALID_MANIFEST'
+  | 'CHALLENGE_NOT_FOUND'
+  | 'SESSION_NOT_FOUND'
+  | 'PATH_OUTSIDE_ROOT'
+  | 'WORKSPACE_EXISTS'
+  | 'WORKSPACE_MISSING'
+  | 'GIT_UNAVAILABLE'
+  | 'GIT_FAILED'
+  | 'DOCKER_UNAVAILABLE'
+  | 'IMAGE_MISSING'
+  | 'EXECUTION_FAILED'
+  | 'AI_DISABLED'
+  | 'AI_UNAVAILABLE'
+  | 'AI_MODEL_MISSING'
+  | 'AI_ENDPOINT_NOT_LOCAL'
+  | 'HINT_LEVEL_NOT_UNLOCKED'
+  | 'INVALID_INPUT'
+  | 'SESSION_CLOSED'
+  | 'DATABASE_ERROR';
+
+/**
+ * Every failure RepoJudge anticipates is raised as a RepoJudgeError so the CLI and the
+ * extension can show `message` directly and branch on `code`.
+ */
+export class RepoJudgeError extends Error {
+  readonly code: RepoJudgeErrorCode;
+  /** A short, actionable next step for the user, when there is one. */
+  readonly hint?: string;
+
+  constructor(code: RepoJudgeErrorCode, message: string, options?: { hint?: string; cause?: unknown }) {
+    super(message, options?.cause !== undefined ? { cause: options.cause } : undefined);
+    this.name = 'RepoJudgeError';
+    this.code = code;
+    this.hint = options?.hint;
+  }
+}
+
+export function isRepoJudgeError(error: unknown): error is RepoJudgeError {
+  return error instanceof RepoJudgeError;
+}
+
+export function errorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  return String(error);
+}

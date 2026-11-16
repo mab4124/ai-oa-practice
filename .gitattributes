@@ -1,0 +1,6 @@
+# Everything is stored with LF. Shell scripts are copied into Linux images and
+# challenge fixtures are hashed byte-for-byte, so CRLF conversion would break both.
+* text=auto eol=lf
+*.sh text eol=lf
+*.png binary
+*.vsix binary
