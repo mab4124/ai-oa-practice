@@ -1,6 +1,12 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { OllamaClient, type OllamaModel, type OllamaStatus } from './ai/ollama';
+import { ReadOnlyRepositoryTools, filterDiff } from './ai/tools';
+import { Tutor } from './ai/tutor';
+import { importGitHubRepository, importLocalRepository, type ImportOptions } from './challenges/importer';
+import type { AssessmentReport } from './evaluation/report';
+import { submitSession, type SubmitOptions } from './evaluation/submission';
+import { RepositoryIndex } from './indexer/repositoryIndex';
 import { ChallengeCatalog } from './challenges/catalog';
 import { verifyChallenge, type ChallengeVerification } from './challenges/verify';
 import { runDoctor, type DoctorReport } from './doctor';
@@ -23,7 +29,7 @@ import {
   type DeepPartial,
   type Settings,
 } from './shared/settings';
-import type { Challenge, ResourceLimits, RunnerProfile, Session } from './shared/types';
+import { toChallengeSummary, type Challenge, type ResourceLimits, type RunnerProfile, type Session } from './shared/types';
 import { GitClient } from './workspace/git';
 import { WorkspaceManager } from './workspace/workspaceManager';
 
@@ -68,6 +74,7 @@ export class RepoJudge {
   readonly keyValues: KeyValueStore;
   readonly clock: Clock;
 
+  private readonly indexes = new Map<string, RepositoryIndex>();
   private fileSettings: Settings;
   private override: DeepPartial<Settings>;
   private current: Settings;
@@ -206,6 +213,7 @@ export class RepoJudge {
     if (!this.sessions.workspaceExists(session)) {
       throw new RepoJudgeError('WORKSPACE_MISSING', `The workspace for session ${session.id} no longer exists.`);
     }
+    this.assertTrusted(challenge);
     const adapter = adapterFor(challenge.runner.profile);
     const discovered = adapter.discoverTests(session.workspacePath, challenge.visibleTestsRelDir);
     let files = discovered;
@@ -237,6 +245,128 @@ export class RepoJudge {
   latestVisibleResult(sessionId: string): ExecutionResult | undefined {
     const record = this.testRuns.latest(sessionId);
     return record ? toCandidateView(record.result) : undefined;
+  }
+
+
+  // -------------------------------------------------------------------- trust
+
+  /** Imported repositories run third-party build scripts and tests; ask once per challenge. */
+  isTrusted(challenge: Challenge): boolean {
+    return !challenge.requiresTrustConfirmation || this.keyValues.get(`trust:${challenge.id}`) !== undefined;
+  }
+
+  trustChallenge(challengeId: string): void {
+    this.keyValues.set(`trust:${this.catalog.get(challengeId).id}`, this.clock().toISOString());
+  }
+
+  private assertTrusted(challenge: Challenge): void {
+    if (!this.isTrusted(challenge)) {
+      throw new RepoJudgeError('TRUST_REQUIRED', `"${challenge.title}" was imported from outside RepoJudge. Running its tests executes its code (inside the sandbox).`, {
+        hint: 'Confirm that you trust this repository before running its tests.',
+      });
+    }
+  }
+
+  // --------------------------------------------------------------- workspace
+
+  async resetSession(sessionId: string): Promise<{ backupRef?: string }> {
+    const session = this.sessions.get(sessionId);
+    this.sessions.assertActive(session);
+    const result = await this.sessions.resetWorkspace(sessionId);
+    this.indexes.get(session.workspacePath)?.update();
+    return result;
+  }
+
+  /** The candidate's diff against the starter state, without sensitive files. */
+  async candidateDiff(sessionId: string, paths?: string[]): Promise<string> {
+    const session = this.sessions.get(sessionId);
+    const index = this.indexFor(session);
+    const diff = await this.workspaces.diff(session.workspacePath, { paths, maxBytes: 200_000 });
+    return filterDiff(diff, (p) => index.pathFilter.isSensitive(p) || index.pathFilter.isExcluded(p));
+  }
+
+  // --------------------------------------------------------------- indexing
+
+  indexFor(session: Session): RepositoryIndex {
+    let index = this.indexes.get(session.workspacePath);
+    if (!index) {
+      const { indexer, ai } = this.current;
+      index = new RepositoryIndex(session.workspacePath, {
+        maxFileBytes: indexer.maxFileBytes,
+        maxFiles: indexer.maxFiles,
+        extraExcludes: [...indexer.extraExcludes, ...ai.sensitivePaths],
+      });
+      this.indexes.set(session.workspacePath, index);
+    }
+    return index;
+  }
+
+  // ------------------------------------------------------------------ tutor
+
+  /** A tutor bound to one session. Throws AI_DISABLED for sessions without AI assistance. */
+  tutorFor(sessionId: string): Tutor {
+    const session = this.sessions.get(sessionId);
+    const challenge = this.challengeFor(session);
+    const index = this.indexFor(session);
+    const tools = new ReadOnlyRepositoryTools({
+      index,
+      latestResult: () => this.latestVisibleResult(session.id),
+      candidateDiff: (paths) => this.candidateDiff(session.id, paths),
+    });
+    return new Tutor({
+      session,
+      challenge: challenge ? toChallengeSummary(challenge) : undefined,
+      allowSolutionCode: challenge?.aiPolicy.allowSolutionCode ?? false,
+      settings: this.current.ai,
+      client: this.ollama(),
+      index,
+      tools,
+      events: this.aiEvents,
+      logger: this.logger,
+    });
+  }
+
+  // ------------------------------------------------------------- submission
+
+  async submit(sessionId: string, options: Omit<SubmitOptions, 'limits'> = {}): Promise<AssessmentReport> {
+    const session = this.sessions.get(sessionId);
+    const challenge = this.requireChallenge(session);
+    this.assertTrusted(challenge);
+    return submitSession(
+      {
+        sessions: this.sessions,
+        workspaces: this.workspaces,
+        git: this.git,
+        runner: this.runner,
+        testRuns: this.testRuns,
+        submissions: this.submissions,
+        aiEvents: this.aiEvents,
+        logger: this.logger,
+        tmpDir: this.paths.tmp,
+        clock: this.clock,
+      },
+      session,
+      challenge,
+      { ...options, limits: this.limitsFor(challenge) },
+    );
+  }
+
+  latestReport(sessionId: string): AssessmentReport | undefined {
+    return this.submissions.latest<AssessmentReport>(sessionId)?.report;
+  }
+
+  // ----------------------------------------------------------------- import
+
+  async importLocal(sourceDir: string, options: ImportOptions): Promise<Challenge> {
+    const id = await importLocalRepository(sourceDir, options, this.paths.challenges, this.git);
+    this.catalog.refresh();
+    return this.catalog.get(id);
+  }
+
+  async importGitHub(url: string, ref: string | undefined, options: Omit<ImportOptions, 'profile' | 'testsDir'> & Partial<Pick<ImportOptions, 'profile' | 'testsDir'>>): Promise<Challenge> {
+    const id = await importGitHubRepository(url, { ref }, options, this.paths.challenges, this.paths.tmp, this.git);
+    this.catalog.refresh();
+    return this.catalog.get(id);
   }
 
   // ------------------------------------------------------------ verification

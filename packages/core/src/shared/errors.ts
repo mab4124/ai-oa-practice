@@ -17,7 +17,9 @@ export type RepoJudgeErrorCode =
   | 'HINT_LEVEL_NOT_UNLOCKED'
   | 'INVALID_INPUT'
   | 'SESSION_CLOSED'
-  | 'DATABASE_ERROR';
+  | 'DATABASE_ERROR'
+  | 'TRUST_REQUIRED'
+  | 'IMPORT_FAILED';
 
 /**
  * Every failure RepoJudge anticipates is raised as a RepoJudgeError so the CLI and the

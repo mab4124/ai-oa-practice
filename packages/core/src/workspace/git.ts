@@ -9,6 +9,8 @@ export interface GitRunOptions {
   /** Allow git to prompt through the user's credential helper (used only for clone). */
   allowCredentialPrompt?: boolean;
   maxOutputBytes?: number;
+  /** Extra environment variables (e.g. GIT_INDEX_FILE for a temporary index). */
+  env?: Record<string, string>;
 }
 
 /**
@@ -19,7 +21,7 @@ export class GitClient {
   constructor(private readonly gitPath: string = 'git') {}
 
   async raw(cwd: string, args: readonly string[], options: GitRunOptions = {}): Promise<ProcessResult> {
-    const env: NodeJS.ProcessEnv = { ...process.env, GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'C' };
+    const env: NodeJS.ProcessEnv = { ...process.env, GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'C', ...(options.env ?? {}) };
     if (!options.allowCredentialPrompt) env.GIT_TERMINAL_PROMPT = '0';
     return runProcess(this.gitPath, args, {
       cwd,

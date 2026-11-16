@@ -10,6 +10,7 @@ import {
   prefixedConsoleLogger,
   type LogChannel,
 } from '@repojudge/core';
+import { cmdAi, cmdDiff, cmdGithub, cmdImport, cmdReset, cmdResults, cmdSessions, cmdStart, cmdSubmit, cmdTest, cmdTrust, type Context as CommandContext } from './commands';
 import { color, print, printDoctor, printError, printVerification, table } from './output';
 
 const VERSION = '0.1.0';
@@ -27,6 +28,28 @@ Challenges
   challenges list [--language L] [--difficulty D] [--category C]
   challenges show <challenge-id>
   challenges verify [challenge-id]   Verify bundles end to end in Docker
+
+Practice
+  start <challenge-id> [--timed] [--minutes N] [--ai | --no-ai]
+                                 Create an isolated workspace and session
+  sessions list                  List sessions and their status
+  test [--file <test file>]      Run the visible tests of the current session
+  diff                           Show your changes against the starter state
+  reset [--yes]                  Restore the workspace to the starter state
+  submit [--yes]                 Evaluate and close the session
+  results [session-id]           Show the assessment report
+
+Importing repositories
+  import [dir] --title T --description D [--profile P] [--tests DIR]
+  github import <url> [--ref R] --title T --description D [--profile P] [--tests DIR]
+  trust <challenge-id>           Allow tests of an imported challenge to run
+
+AI tutor (local Ollama)
+  ai status | ai models | ai use <model>
+  ai explain | ai ask "<question>" | ai hint [level] | ai review
+
+  Commands that act on a session use --session <id>, otherwise the session whose
+  workspace contains the current directory, otherwise the newest active session.
 
 Global options
   --data-dir <path>              Use a different data directory (default ~/.repojudge)
@@ -52,12 +75,7 @@ export function findAssetsDir(startDir: string): string {
   });
 }
 
-interface Context {
-  core: RepoJudge;
-  json: boolean;
-  positionals: string[];
-  values: Record<string, string | boolean | undefined>;
-}
+type Context = CommandContext;
 
 async function cmdDoctor(ctx: Context): Promise<number> {
   const report = await ctx.core.doctor();
@@ -96,6 +114,7 @@ async function cmdChallenges(ctx: Context): Promise<number> {
       language: ctx.values.language as never,
       difficulty: ctx.values.difficulty as never,
       category: ctx.values.category as never,
+
     });
     if (ctx.json) {
       print(JSON.stringify(challenges.map(({ id: cid, title, language, difficulty, category, estimatedMinutes, summary, source }) => ({ id: cid, title, language, difficulty, category, estimatedMinutes, summary, source })), null, 2));
@@ -139,6 +158,17 @@ const COMMANDS: Record<string, (ctx: Context) => Promise<number>> = {
   images: cmdImages,
   db: cmdDb,
   challenges: cmdChallenges,
+  start: cmdStart,
+  sessions: cmdSessions,
+  test: cmdTest,
+  submit: cmdSubmit,
+  reset: cmdReset,
+  results: cmdResults,
+  diff: cmdDiff,
+  import: cmdImport,
+  github: cmdGithub,
+  trust: cmdTrust,
+  ai: cmdAi,
 };
 
 export async function main(argv: string[]): Promise<number> {
@@ -156,6 +186,19 @@ export async function main(argv: string[]): Promise<number> {
         language: { type: 'string' },
         difficulty: { type: 'string' },
         category: { type: 'string' },
+        session: { type: 'string' },
+        timed: { type: 'boolean' },
+        minutes: { type: 'string' },
+        ai: { type: 'boolean' },
+        'no-ai': { type: 'boolean' },
+        yes: { type: 'boolean', short: 'y' },
+        file: { type: 'string', multiple: true },
+        ref: { type: 'string' },
+        title: { type: 'string' },
+        description: { type: 'string' },
+        profile: { type: 'string' },
+        tests: { type: 'string' },
+        trust: { type: 'boolean' },
       },
     });
   } catch (error) {

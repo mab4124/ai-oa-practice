@@ -1,0 +1,154 @@
+import { describe, expect, it } from 'vitest';
+import {
+  MarkerStreamParser,
+  cppAdapter,
+  nodeAdapter,
+  parseJUnit,
+  pythonAdapter,
+  sanitizeOutput,
+  scoreSubmission,
+  toCandidateView,
+  clampLimits,
+  defaultSettings,
+  type ExecutionResult,
+} from '../../src/index';
+
+describe('JUnit parsing and adapters', () => {
+  it('maps pytest classnames to files and keeps failure messages', () => {
+    const xml = `<?xml version="1.0"?><testsuites><testsuite name="pytest"><testcase classname="tests.test_cache" name="test_ok" time="0.01"/><testcase classname="tests.test_cache.TestGroup" name="test_bad" time="0.02"><failure message="assert 1 == 2">long trace</failure></testcase></testsuite></testsuites>`;
+    const results = pythonAdapter.toResults(parseJUnit(xml), { suiteFiles: ['tests/test_cache.py'] });
+    expect(results).toEqual([
+      expect.objectContaining({ id: 'tests/test_cache.py::test_ok', status: 'passed', durationMs: 10 }),
+      expect.objectContaining({ name: 'TestGroup::test_bad', file: 'tests/test_cache.py', status: 'failed', message: 'assert 1 == 2' }),
+    ]);
+  });
+
+  it('builds nested names for node:test suites', () => {
+    const xml = `<testsuites><testsuite name="group"><testcase name="inner bad" time="0.1"><failure message="boom">Error: boom</failure></testcase></testsuite><testcase name="top ok" time="0"/></testsuites>`;
+    const results = nodeAdapter.toResults(parseJUnit(xml), { suiteFiles: ['tests/a.js'], reportFile: 'tests/a.js' });
+    expect(results.map((r) => [r.name, r.status])).toEqual([
+      ['group > inner bad', 'failed'],
+      ['top ok', 'passed'],
+    ]);
+  });
+
+  it('expands per-case harness output from CTest and blames a crash on the unfinished case', () => {
+    const out = '[rj-plan] a\n[rj-plan] b\n[rj-plan] c\n[rj-case] a | PASS | 3\n';
+    const xml = `<testsuite><testcase name="test_x" status="fail"><failure message="SegFault"/><system-out>${out}</system-out></testcase></testsuite>`;
+    const results = cppAdapter.toResults(parseJUnit(xml), { suiteFiles: ['tests/test_x.cpp'] });
+    expect(results.map((r) => [r.name, r.status])).toEqual([
+      ['a', 'passed'],
+      ['b', 'failed'],
+      ['c', 'not-run'],
+    ]);
+  });
+
+  it('reports watchdog timeouts as timed-out cases', () => {
+    const out = '[rj-plan] slow\n[rj-case] slow | FAIL | 5000 | timed out after 5000 ms\n';
+    const xml = `<testsuite><testcase name="test_y" status="fail"><system-out>${out}</system-out></testcase></testsuite>`;
+    expect(cppAdapter.toResults(parseJUnit(xml), { suiteFiles: [] })[0]?.status).toBe('timeout');
+  });
+
+  it('returns an empty list for broken XML instead of throwing', () => {
+    expect(parseJUnit('<testsuite><testcase')).toEqual([]);
+  });
+});
+
+describe('runner output protocol', () => {
+  it('ignores marker lines that do not carry the run nonce', () => {
+    const streamed: string[] = [];
+    let t = 0;
+    const parser = new MarkerStreamParser('n0nce', (l) => streamed.push(l), () => (t += 10));
+    for (const line of ['::rj:n0nce::phase syntax start', 'ok', '::rj:FAKE::phase syntax end 0', '::rj:n0nce::phase syntax end 0', '::rj:n0nce::phase test:evaluation start', 'secret_test_name', '::rj:n0nce::phase test:evaluation end 1']) {
+      parser.push(line);
+    }
+    expect(parser.parsed.phases.map((p) => [p.name, p.exitCode])).toEqual([
+      ['syntax', 0],
+      ['test:evaluation', 1],
+    ]);
+    expect(parser.parsed.phases[0]?.lines).toContain('::rj:FAKE::phase syntax end 0');
+    expect(streamed.join('\n')).not.toContain('secret_test_name');
+  });
+
+  it('sanitises terminal escapes and container paths', () => {
+    expect(sanitizeOutput('\u001b[31m/workspace/src/a.py\u001b[0m and /tmp/rj/build/x.o')).toBe('src/a.py and build/x.o');
+  });
+
+  it('clamps challenge limits to the administrator maximums', () => {
+    const max = defaultSettings().execution.maxLimits;
+    expect(clampLimits({ memoryMb: 99999, cpus: 64, timeoutSeconds: 9999, caseTimeoutSeconds: 9999, buildTimeoutSeconds: 9999, pids: 99999 }, max)).toEqual({
+      memoryMb: 2048,
+      cpus: 2,
+      timeoutSeconds: 120,
+      caseTimeoutSeconds: 60,
+      buildTimeoutSeconds: 300,
+      pids: 256,
+    });
+  });
+});
+
+function result(overrides: Partial<ExecutionResult> = {}): ExecutionResult {
+  return {
+    challengeId: 'c',
+    sessionId: 's',
+    profile: 'python-pytest',
+    startedAt: '',
+    status: 'failed',
+    compilation: 'succeeded',
+    passed: 0,
+    failed: 0,
+    total: 0,
+    durationMs: 1,
+    exitCode: 0,
+    timedOut: false,
+    oomKilled: false,
+    limits: { memoryMb: 1, cpus: 1, timeoutSeconds: 1, caseTimeoutSeconds: 1, buildTimeoutSeconds: 1, pids: 8 },
+    phases: [],
+    suites: [
+      { name: 'visible', status: 'failed', passed: 8, failed: 2, skipped: 0, total: 10, durationMs: 1, output: '', tests: Array.from({ length: 10 }, (_, i) => ({ id: `v${i}`, name: `v${i}`, status: i < 8 ? 'passed' : 'failed' })) },
+      { name: 'evaluation', status: 'failed', passed: 5, failed: 5, skipped: 0, total: 10, durationMs: 1, output: 'hidden output', tests: Array.from({ length: 10 }, (_, i) => ({ id: `e${i}`, name: `hidden_${i}`, status: i < 5 ? 'passed' : 'failed' })) },
+    ],
+    qualityChecks: [
+      { id: 'syntax', label: 'syntax', status: 'passed' },
+      { id: 'lint', label: 'lint', status: 'failed' },
+      { id: 'warnings', label: 'warnings', status: 'not-run' },
+    ],
+    diagnostics: '',
+    ...overrides,
+  };
+}
+
+describe('deterministic scoring', () => {
+  const weights = { functional: 70, edgeCases: 15, codeQuality: 15 };
+  const clean = { modified: [], missing: [] };
+
+  it('weights the three categories and ignores checks that did not run', () => {
+    const breakdown = scoreSubmission(result(), clean, weights);
+    // 70*0.8 + 15*0.5 + 15*(2/3): syntax and integrity passed, lint failed, warnings not run.
+    expect(breakdown.score).toBe(73.5);
+    expect(breakdown.categories.find((c) => c.id === 'code-quality')).toMatchObject({ passed: 2, total: 3 });
+    expect(breakdown.passed).toBe(false);
+  });
+
+  it('re-normalises weights when a category has nothing to run', () => {
+    const noEval = result({ suites: [result().suites[0]!, { ...result().suites[1]!, status: 'passed', passed: 0, total: 0, tests: [] }] });
+    const breakdown = scoreSubmission(noEval, clean, weights);
+    expect(breakdown.categories.find((c) => c.id === 'edge-cases')?.ran).toBe(false);
+    expect(breakdown.score).toBeCloseTo((70 * 0.8 + 15 * (2 / 3)) / 0.85, 0);
+  });
+
+  it('scores zero for tests when the code does not compile', () => {
+    const breakdown = scoreSubmission(result({ compilation: 'failed', status: 'compile-error' }), clean, weights);
+    expect(breakdown.categories.filter((c) => c.id !== 'code-quality').every((c) => c.ratio === 0)).toBe(true);
+  });
+
+  it('is fully deterministic', () => {
+    expect(scoreSubmission(result(), clean, weights)).toEqual(scoreSubmission(result(), clean, weights));
+  });
+
+  it('strips evaluation test names and output from the candidate view', () => {
+    const view = toCandidateView(result());
+    expect(view.suites[1]).toMatchObject({ passed: 5, total: 10, tests: [], output: '' });
+    expect(JSON.stringify(view)).not.toContain('hidden_');
+  });
+});

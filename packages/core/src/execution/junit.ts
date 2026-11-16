@@ -14,106 +14,98 @@ export interface JUnitCase {
   systemOut?: string;
 }
 
-type XmlNode = Record<string, unknown>;
-
-const ARRAY_TAGS = new Set(['testsuite', 'testcase', 'failure', 'error', 'skipped']);
+/** A node in fast-xml-parser's order-preserving output: { tagName: children, ':@': attributes }. */
+type OrderedNode = Record<string, unknown>;
 
 const parser = new XMLParser({
   ignoreAttributes: false,
-  attributeNamePrefix: '@_',
-  textNodeName: '#text',
+  attributeNamePrefix: '',
+  preserveOrder: true,
   parseTagValue: false,
   parseAttributeValue: false,
   trimValues: false,
-  isArray: (name) => ARRAY_TAGS.has(name),
 });
 
-function asNodes(value: unknown): XmlNode[] {
-  if (Array.isArray(value)) return value.filter((v): v is XmlNode => typeof v === 'object' && v !== null);
-  if (typeof value === 'object' && value !== null) return [value as XmlNode];
-  return [];
+function tagOf(node: OrderedNode): string | undefined {
+  return Object.keys(node).find((key) => key !== ':@');
 }
 
-function attr(node: XmlNode, name: string): string | undefined {
-  const value = node[`@_${name}`];
-  return typeof value === 'string' ? value : undefined;
+function childrenOf(node: OrderedNode): OrderedNode[] {
+  const tag = tagOf(node);
+  const value = tag ? node[tag] : undefined;
+  return Array.isArray(value) ? (value as OrderedNode[]) : [];
 }
 
-function textOf(value: unknown): string | undefined {
-  if (typeof value === 'string') return value;
-  if (Array.isArray(value)) {
-    const parts = value.map(textOf).filter((v): v is string => v !== undefined);
-    return parts.length ? parts.join('\n') : undefined;
+function attributesOf(node: OrderedNode): Record<string, string> {
+  const attrs = node[':@'];
+  return typeof attrs === 'object' && attrs !== null ? (attrs as Record<string, string>) : {};
+}
+
+function textOf(nodes: OrderedNode[]): string {
+  let out = '';
+  for (const node of nodes) {
+    const text = node['#text'];
+    if (typeof text === 'string' || typeof text === 'number') out += String(text);
+    else if (tagOf(node)) out += textOf(childrenOf(node));
   }
-  if (typeof value === 'object' && value !== null) {
-    const text = (value as XmlNode)['#text'];
-    return typeof text === 'string' ? text : undefined;
-  }
-  return undefined;
+  return out;
 }
 
-function firstProblem(node: XmlNode): { message?: string; details?: string } | undefined {
-  for (const tag of ['failure', 'error']) {
-    const entries = node[tag];
-    if (entries === undefined) continue;
-    const list = Array.isArray(entries) ? entries : [entries];
-    const first = list[0];
-    if (first === undefined) continue;
-    if (typeof first === 'string') return { details: first };
-    if (typeof first === 'object' && first !== null) {
-      const problem = first as XmlNode;
-      return { message: attr(problem, 'message'), details: textOf(problem) };
-    }
-    return {};
-  }
-  return undefined;
-}
-
-function readCase(node: XmlNode, suitePath: string[]): JUnitCase {
-  const time = Number(attr(node, 'time'));
-  const rawStatus = attr(node, 'status');
-  const problem = firstProblem(node);
-  const skipped = node.skipped !== undefined || rawStatus === 'notrun' || rawStatus === 'disabled';
+function readCase(node: OrderedNode, suitePath: string[]): JUnitCase {
+  const attrs = attributesOf(node);
+  const children = childrenOf(node);
+  const time = Number(attrs.time);
+  const rawStatus = attrs.status;
+  const problem = children.find((c) => tagOf(c) === 'failure' || tagOf(c) === 'error');
+  const skipped = children.some((c) => tagOf(c) === 'skipped') || rawStatus === 'notrun' || rawStatus === 'disabled';
+  const systemOut = children.find((c) => tagOf(c) === 'system-out');
   let status: JUnitCase['status'] = 'passed';
   if (problem || rawStatus === 'fail') status = 'failed';
   else if (skipped) status = 'skipped';
+  const details = problem ? textOf(childrenOf(problem)) : undefined;
   return {
-    name: attr(node, 'name') ?? '(unnamed test)',
-    classname: attr(node, 'classname'),
+    name: attrs.name ?? '(unnamed test)',
+    classname: attrs.classname,
     suitePath,
     timeSeconds: Number.isFinite(time) ? time : undefined,
     status,
     rawStatus,
-    message: problem?.message,
-    details: problem?.details,
-    systemOut: textOf(node['system-out']),
+    message: problem ? attributesOf(problem).message : undefined,
+    details: details || undefined,
+    systemOut: systemOut ? textOf(childrenOf(systemOut)) : undefined,
   };
 }
 
-function walk(node: XmlNode, suitePath: string[], out: JUnitCase[]): void {
-  for (const testcase of asNodes(node.testcase)) out.push(readCase(testcase, suitePath));
-  for (const suite of asNodes(node.testsuite)) {
-    const name = attr(suite, 'name');
-    walk(suite, name ? [...suitePath, name] : suitePath, out);
+function walk(nodes: OrderedNode[], suitePath: string[], out: JUnitCase[], isRoot: boolean): void {
+  for (const node of nodes) {
+    const tag = tagOf(node);
+    if (tag === 'testcase') {
+      out.push(readCase(node, suitePath));
+    } else if (tag === 'testsuites') {
+      walk(childrenOf(node), suitePath, out, false);
+    } else if (tag === 'testsuite') {
+      // A bare <testsuite> root (CTest, some pytest versions) carries build metadata as its
+      // name rather than a meaningful grouping, so it is not added to the suite path.
+      const name = attributesOf(node).name;
+      walk(childrenOf(node), !isRoot && name ? [...suitePath, name] : suitePath, out, false);
+    }
   }
 }
 
 /**
  * Parse JUnit XML as produced by pytest (xunit2), CTest (--output-junit) and the Node.js
- * test runner. Returns an empty list for unparseable input rather than throwing: a broken
- * report is a test-run problem to surface, not a crash.
+ * test runner, preserving document order. Returns an empty list for unparseable input
+ * rather than throwing: a broken report is a test-run problem to surface, not a crash.
  */
 export function parseJUnit(xml: string): JUnitCase[] {
-  let root: XmlNode;
+  let root: OrderedNode[];
   try {
-    root = parser.parse(xml) as XmlNode;
+    root = parser.parse(xml) as OrderedNode[];
   } catch {
     return [];
   }
+  if (!Array.isArray(root)) return [];
   const out: JUnitCase[] = [];
-  for (const top of asNodes(root.testsuites)) walk(top, [], out);
-  // CTest and some pytest versions use a bare <testsuite> root. Its name is build
-  // metadata rather than a meaningful grouping, so it is not added to the suite path.
-  for (const suite of asNodes(root.testsuite)) walk(suite, [], out);
+  walk(root, [], out, true);
   return out;
 }
