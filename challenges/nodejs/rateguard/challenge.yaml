@@ -1,0 +1,45 @@
+id: rateguard-rate-limiting
+title: "RateGuard: Rate Limiting Middleware"
+language: nodejs
+difficulty: medium
+category: bug-fixing
+secondary_categories:
+  - feature-development
+estimated_minutes: 50
+summary: >-
+  A Node.js rate limiter miscounts requests, never recovers under retries, merges
+  unrelated clients and sends misleading headers. Fix it and complete the missing pieces.
+description: problem.md
+requirements:
+  - Requests within the configured limit succeed.
+  - Requests exceeding the limit receive HTTP 429 and never reach the handler.
+  - The token bucket refills correctly, is capped at capacity and ignores denied requests.
+  - Sliding-window entries expire exactly after windowMs and denied requests are not recorded.
+  - Independent clients, including IPv6 clients, have independent counters.
+  - RateLimit headers describe the current limit, remaining requests and reset time.
+  - Retry timing is calculated correctly and sent as Retry-After.
+  - Requests without a client identifier are handled safely and never share a bucket.
+  - Invalid configuration is rejected when the limiter is created.
+  - Behaviour remains correct under repeated requests.
+starter_directory: starter/
+visible_tests_directory: starter/tests/
+evaluation_tests_directory: evaluation/
+reference_solution_directory: solution/
+protected_paths:
+  - tests/
+  - package.json
+runner:
+  profile: node-test
+  resources:
+    memory_mb: 512
+    cpu: 1
+    timeout_seconds: 20
+    case_timeout_seconds: 5
+scoring:
+  functional: 70
+  edge_cases: 15
+  code_quality: 15
+ai_policy:
+  mode: guided-tutor
+  allow_solution_code: false
+  allow_file_writes: false

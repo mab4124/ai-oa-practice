@@ -1,0 +1,15 @@
+{
+  "name": "rateguard",
+  "version": "1.2.0",
+  "description": "Dependency-free rate limiting middleware for Node.js HTTP servers.",
+  "private": true,
+  "type": "commonjs",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/app.js",
+    "test": "node --test tests/"
+  }
+}
