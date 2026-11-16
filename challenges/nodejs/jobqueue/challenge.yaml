@@ -1,0 +1,45 @@
+id: jobqueue-reliable-jobs
+title: "JobQueue: Reliable Background Jobs"
+language: nodejs
+difficulty: hard
+category: feature-development
+secondary_categories:
+  - testing-and-debugging
+  - concurrency
+estimated_minutes: 75
+summary: >-
+  Extend a run-once background job queue with delayed jobs, retries with exponential
+  backoff, cancellation, graceful shutdown and reliable lifecycle events.
+description: problem.md
+requirements:
+  - Successful jobs transition to completed.
+  - Failed jobs are retried and the retry count is accurate.
+  - Exponential backoff follows the configured policy.
+  - Jobs exceeding their retry limit become failed.
+  - Delayed jobs are not executed before their scheduled time.
+  - Cancelled pending jobs are not executed.
+  - In-flight jobs are handled correctly during shutdown.
+  - Lifecycle events are emitted in the correct order.
+  - Worker concurrency remains within the configured limit.
+starter_directory: starter/
+visible_tests_directory: starter/tests/
+evaluation_tests_directory: evaluation/
+reference_solution_directory: solution/
+protected_paths:
+  - tests/
+  - package.json
+runner:
+  profile: node-test
+  resources:
+    memory_mb: 512
+    cpu: 1
+    timeout_seconds: 30
+    case_timeout_seconds: 5
+scoring:
+  functional: 70
+  edge_cases: 15
+  code_quality: 15
+ai_policy:
+  mode: guided-tutor
+  allow_solution_code: false
+  allow_file_writes: false

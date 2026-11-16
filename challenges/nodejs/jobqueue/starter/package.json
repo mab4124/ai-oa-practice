@@ -1,0 +1,14 @@
+{
+  "name": "jobqueue",
+  "version": "0.2.0",
+  "description": "An in-process background job queue for Node.js.",
+  "private": true,
+  "type": "commonjs",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test tests/"
+  }
+}
