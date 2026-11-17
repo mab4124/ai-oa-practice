@@ -8,7 +8,11 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const extension = join(root, 'apps', 'vscode-extension');
 
 function run(command, args, cwd) {
-  const result = spawnSync(command, args, { cwd, stdio: 'inherit', shell: process.platform === 'win32' });
+  // Only npx needs a shell on Windows (it is a .cmd file); node is run directly so paths
+  // with spaces such as "C:\Program Files\nodejs\node.exe" are passed safely.
+  const viaShell = process.platform === 'win32' && command === 'npx';
+  const quoted = viaShell ? args.map((a) => (/[\s"]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a)) : args;
+  const result = spawnSync(command, quoted, { cwd, stdio: 'inherit', shell: viaShell });
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 

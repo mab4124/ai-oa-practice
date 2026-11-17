@@ -17,9 +17,12 @@ index=0
 for file in "$@"; do
   index=$((index + 1))
   printf '%s\n' "$file" > "$out/$suite.$index.name"
-  node --test \
+  # The file already has its own process here, so tests run in-process
+  # (isolation=none). Otherwise --test-timeout would also cap the whole file and every
+  # test after the limit would silently go unreported.
+  node --test --experimental-test-isolation=none \
     --test-reporter=spec --test-reporter-destination=stdout \
     --test-reporter=junit --test-reporter-destination="$out/$suite.$index.xml" \
-    --test-timeout="$case_ms" "$file" || status=1
+    --test-timeout="$case_ms" --test-force-exit "$file" || status=1
 done
 exit "$status"

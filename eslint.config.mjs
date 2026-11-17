@@ -44,4 +44,10 @@ export default tseslint.config(
       '@typescript-eslint/no-require-imports': 'off',
     },
   },
+  {
+    files: ['apps/vscode-extension/test/**/*.cjs'],
+    languageOptions: {
+      globals: { exports: 'writable', describe: 'readonly', it: 'readonly', before: 'readonly', after: 'readonly' },
+    },
+  },
 );
