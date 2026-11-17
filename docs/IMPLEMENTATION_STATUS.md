@@ -14,7 +14,7 @@ Legend: ✅ verified · ⚠️ implemented, verified only partly (see note) · �
 | 2. VS Code interface (Activity Bar, views, commands, status bar, output channels) | ✅ |
 | 3. Challenge engine and the six challenges | ✅ |
 | 4. Execution engine (three images, runners, limits, cleanup, structured results) | ✅ |
-| 5. AI tutor (Ollama, indexer, retrieval, hints, validation, metrics) | ⚠️ see AI below |
+| 5. AI tutor (Ollama, indexer, retrieval, hints, validation, metrics) | ✅ |
 | 6. Evaluation (submission, deterministic scoring, reports, history) | ✅ |
 | 7. Practice and timed modes | ✅ |
 | 8. Repository import (local, GitHub, trust confirmation) | ⚠️ see Import below |
@@ -35,7 +35,16 @@ Legend: ✅ verified · ⚠️ implemented, verified only partly (see note) · �
 - ✅ Commands available in the Command Palette - extension test checks every contributed command.
 
 ### AI
-- ⚠️ Ollama integration works locally - verified against the **real** Ollama 0.34.4 server for status and model listing (`repojudge ai status`, `ai models`); chat, streaming, regeneration and hint flows verified against a **fake** Ollama HTTP server in unit tests. No end-to-end conversation with a real model was run because no model was installed and RepoJudge must not download one without consent.
+- ✅ Ollama integration works locally - verified end to end against the **real** Ollama 0.34.4
+  server with `qwen2.5-coder:1.5b` (pulled by hand with the user's consent; RepoJudge never
+  downloads models) on a CacheBox session: `ai status`, `ai models`, `ai use`, `ai explain`,
+  `ai hint` (levels 1 and 2, then level 4 refused until level 3), and a direct request for the
+  complete fixed `cachebox/cache.py`. For that last request the model wrote the file; the policy
+  rejected the draft, the regeneration still contained code, and the final answer had it redacted.
+  Streaming, regeneration and edge cases are also covered by unit tests against a fake Ollama
+  server. Timings on the development GPU: about 70 s for the first answer (model load), 7-19 s after that.
+  The run surfaced two fixes, now in place: answers cut off at `maxResponseTokens` now say so
+  (Ollama `done_reason: "length"`), and repository explanations are asked to stay an overview.
 - ✅ Installed models can be discovered and selected (`ai models`, `ai use`, *Select AI Model*).
 - ✅ AI receives actual repository files with line numbers - unit test asserts the prompt contains real source and paths.
 - ✅ File and line references extracted and clickable.
@@ -83,7 +92,7 @@ reference solutions passing every test, and the time-limit probe stopped.
 | --- | --- |
 | ESLint | clean |
 | Typecheck (core, CLI, extension) | clean |
-| Vitest unit | 66 passed |
+| Vitest unit | 68 passed |
 | Vitest Docker integration | 9 passed |
 | Extension integration (dev build) | 10 passed |
 | Extension integration (installed VSIX) | 10 passed |
@@ -91,8 +100,10 @@ reference solutions passing every test, and the time-limit probe stopped.
 
 ## Known limitations
 
-- **Real-model tutor run not performed** (see AI above). The tutor's behaviour with a
-  given model depends on that model; small models follow instructions less reliably.
+- **Tutor quality depends on the model.** With the 1.5B model the policy held, but its hints
+  were generic and repetitive, it ignored the overview instruction on a long question, and
+  its explanations contained small inaccuracies. A 7B+ coder model is recommended
+  (docs/OLLAMA_SETUP.md). Only one small model has been tried end to end.
 - **Import**: local import, URL/ref validation and trust gating are unit-tested; an actual
   GitHub clone was not run as part of the automated suite (it needs network access).
   Imported repositories get no evaluation tests, and dependencies are not installed.
@@ -109,7 +120,7 @@ reference solutions passing every test, and the time-limit probe stopped.
 
 ## Remaining work (future)
 
-- An end-to-end tutor run with a real model, and prompt tuning per model size.
+- Prompt tuning per model size, and tutor runs with larger models.
 - A GitHub clone test in CI with network access.
 - Tree-sitter-based symbols and optional local embeddings.
 - Hash-based image versioning.

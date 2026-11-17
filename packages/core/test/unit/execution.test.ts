@@ -23,6 +23,16 @@ describe('JUnit parsing and adapters', () => {
     ]);
   });
 
+  it('decodes numeric character references in failure messages', () => {
+    const xml = `<testsuite><testcase classname="tests.test_a" name="test_x"><failure message="assert [1] == [2]&#10;  At index 0 &amp; more">trace&#10;line 2</failure></testcase></testsuite>`;
+    const [testcase] = parseJUnit(xml);
+    expect(testcase?.message).toBe('assert [1] == [2]\n  At index 0 & more');
+    expect(testcase?.details).toBe('trace\nline 2');
+    // The headline is the first line only, instead of one long line full of "&#10;".
+    const [result] = pythonAdapter.toResults([testcase!], { suiteFiles: ['tests/test_a.py'] });
+    expect(result?.message).toBe('assert [1] == [2]');
+  });
+
   it('builds nested names for node:test suites', () => {
     const xml = `<testsuites><testsuite name="group"><testcase name="inner bad" time="0.1"><failure message="boom">Error: boom</failure></testcase></testsuite><testcase name="top ok" time="0"/></testsuites>`;
     const results = nodeAdapter.toResults(parseJUnit(xml), { suiteFiles: ['tests/a.js'], reportFile: 'tests/a.js' });

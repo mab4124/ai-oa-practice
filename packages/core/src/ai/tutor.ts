@@ -43,6 +43,8 @@ export interface TutorResponse {
   redacted: boolean;
   attempts: number;
   hintLevel?: HintLevel;
+  /** True when the model hit the response-length limit and the answer is incomplete. */
+  truncated: boolean;
 }
 
 export interface TutorDeps {
@@ -224,6 +226,7 @@ export class Tutor {
     let content = '';
     let inferenceMs = 0;
     let accepted = false;
+    let truncated = false;
     const maxAttempts = 1 + (policy.enabled ? settings.policy.maxRegenerations : 0);
 
     while (attempts < maxAttempts) {
@@ -240,6 +243,7 @@ export class Tutor {
         onToken: gate ? (piece) => gate.push(piece) : undefined,
       });
       content = result.content.trim();
+      truncated = result.truncated === true;
       inferenceMs += result.inferenceMs ?? 0;
       const verdict = validateResponse(content, policy, definedNames, { hintLevel: request.hintLevel });
       if (verdict.ok) {
@@ -254,6 +258,9 @@ export class Tutor {
     const redacted = !accepted;
     if (redacted) {
       content = `${redactCode(content, policy, definedNames).trim()}\n\n_Some of this answer was removed because it contained solution code. Try asking about the idea or the next hint level instead._`;
+    }
+    if (truncated && !redacted) {
+      content += `\n\n_This answer reached the response length limit (${settings.maxResponseTokens} tokens) and was cut off. Ask a narrower question, or raise the "max response tokens" setting._`;
     }
 
     const eventKind: AiEventKind = request.kind;
@@ -277,6 +284,7 @@ export class Tutor {
       redacted,
       attempts,
       hintLevel: request.hintLevel,
+      truncated,
     };
   }
 }

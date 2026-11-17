@@ -24,6 +24,9 @@ const parser = new XMLParser({
   parseTagValue: false,
   parseAttributeValue: false,
   trimValues: false,
+  // Reporters escape newlines in failure messages as numeric references (&#10;), which
+  // the parser only decodes with this option.
+  htmlEntities: true,
 });
 
 function tagOf(node: OrderedNode): string | undefined {

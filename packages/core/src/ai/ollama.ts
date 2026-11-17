@@ -32,6 +32,8 @@ export interface ChatResult {
   inferenceMs?: number;
   promptTokens?: number;
   responseTokens?: number;
+  /** True when generation stopped at the response-length limit (num_predict). */
+  truncated?: boolean;
 }
 
 export interface OllamaStatus {
@@ -235,6 +237,7 @@ interface OllamaChunk {
   total_duration?: number;
   prompt_eval_count?: number;
   eval_count?: number;
+  done_reason?: string;
 }
 
 function toResult(content: string, chunk: OllamaChunk): ChatResult {
@@ -243,5 +246,6 @@ function toResult(content: string, chunk: OllamaChunk): ChatResult {
     inferenceMs: typeof chunk.total_duration === 'number' ? Math.round(chunk.total_duration / 1e6) : undefined,
     promptTokens: chunk.prompt_eval_count,
     responseTokens: chunk.eval_count,
+    truncated: chunk.done_reason === 'length',
   };
 }

@@ -54,7 +54,7 @@ Rules you must follow:
 const KIND_INSTRUCTIONS: Record<TutorRequestKind, string> = {
   chat: 'Answer the student\'s question about this repository.',
   'repository-explanation':
-    'Explain how this repository works: entry points, main modules and their responsibilities, important classes, data flow and control flow, and how the modules relate. Reference real files and lines.',
+    'Explain how this repository works: entry points, main modules and their responsibilities, important classes, data flow and control flow, and how the modules relate. Reference real files and lines. Give an overview, not a method-by-method listing: about one short paragraph or a few bullets per module, then a short description of how a typical call flows through them.',
   'code-explanation':
     'Explain the selected code: what it does, why it exists, how it interacts with the rest of the repository, its time complexity where relevant, and what happens with unusual or invalid input.',
   navigation:

@@ -7,7 +7,7 @@ import { cleanupTempDirs, makeChallengeBundle, tempDir } from '../helpers';
 afterAll(cleanupTempDirs);
 
 /** A fake Ollama server: answers /api/chat with the queued replies, streaming NDJSON. */
-function fakeOllama(replies: string[], seen: unknown[] = []): typeof fetch {
+function fakeOllama(replies: string[], seen: unknown[] = [], doneReason = 'stop'): typeof fetch {
   return (async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input);
     if (url.endsWith('/api/version')) return new Response(JSON.stringify({ version: '0.9.0' }));
@@ -16,12 +16,12 @@ function fakeOllama(replies: string[], seen: unknown[] = []): typeof fetch {
       const body = JSON.parse(String(init?.body));
       seen.push(body);
       const reply = replies.shift() ?? 'No more replies.';
-      if (!body.stream) return new Response(JSON.stringify({ message: { content: reply }, done: true, total_duration: 5e6 }));
+      if (!body.stream) return new Response(JSON.stringify({ message: { content: reply }, done: true, done_reason: doneReason, total_duration: 5e6 }));
       const half = Math.floor(reply.length / 2);
       const lines = [
         JSON.stringify({ message: { content: reply.slice(0, half) }, done: false }),
         JSON.stringify({ message: { content: reply.slice(half) }, done: false }),
-        JSON.stringify({ message: { content: '' }, done: true, total_duration: 7e6 }),
+        JSON.stringify({ message: { content: '' }, done: true, done_reason: doneReason, total_duration: 7e6 }),
       ];
       return new Response(lines.join('\n') + '\n');
     }
@@ -110,6 +110,16 @@ describe('tutor orchestration', () => {
     const response = await tutor.ask({ kind: 'chat', question: 'Give me the patch' });
     expect(response.redacted).toBe(true);
     expect(response.content).not.toContain('@@');
+    core.close();
+  });
+
+  it('tells the student when an answer hit the response length limit', async () => {
+    const { core, session } = await setup();
+    const tutor = core.tutorFor(session.id);
+    (tutor as unknown as { deps: { client: OllamaClient } }).deps.client = new OllamaClient(core.settings.ai, fakeOllama(['The cache has three layers: storage,'], [], 'length'));
+    const response = await tutor.ask({ kind: 'repository-explanation' });
+    expect(response.truncated).toBe(true);
+    expect(response.content).toMatch(/reached the response length limit \(900 tokens\)/);
     core.close();
   });
 
