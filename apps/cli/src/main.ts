@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import * as readline from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 import {
   CATEGORY_LABELS,
@@ -12,6 +13,7 @@ import {
 } from '@repojudge/core';
 import { cmdAi, cmdDiff, cmdGithub, cmdImport, cmdReset, cmdResults, cmdSessions, cmdStart, cmdSubmit, cmdTest, cmdTrust, type Context as CommandContext } from './commands';
 import { color, print, printDoctor, printError, printVerification, table } from './output';
+import { runSetup } from './setup';
 
 const VERSION = '0.1.0';
 
@@ -20,6 +22,7 @@ const HELP = `RepoJudge ${VERSION} - repository-based engineering practice, loca
 Usage: repojudge <command> [options]
 
 Setup
+  setup [--yes]                  Guided first-time setup: checks, images, AI model
   doctor                         Check Git, Docker, images, Ollama and the data directory
   images build [language]        Build the execution images (cpp | python | nodejs)
   db migrate                     Create or upgrade the local database
@@ -82,6 +85,21 @@ async function cmdDoctor(ctx: Context): Promise<number> {
   if (ctx.json) print(JSON.stringify(report, null, 2));
   else printDoctor(report);
   return report.coreReady ? 0 : 1;
+}
+
+async function cmdSetup(ctx: Context): Promise<number> {
+  const yes = ctx.values.yes === true;
+  if (!yes && !process.stdin.isTTY) {
+    throw new RepoJudgeError('INVALID_INPUT', 'repojudge setup asks questions, but no terminal is attached.', {
+      hint: 'Re-run with --yes to accept the defaults.',
+    });
+  }
+  const rl = yes ? undefined : readline.createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    return await runSetup(ctx.core, { print, ask: (question) => (rl ? rl.question(question) : Promise.resolve('')) }, { yes });
+  } finally {
+    rl?.close();
+  }
 }
 
 async function cmdImages(ctx: Context): Promise<number> {
@@ -154,6 +172,7 @@ async function cmdChallenges(ctx: Context): Promise<number> {
 }
 
 const COMMANDS: Record<string, (ctx: Context) => Promise<number>> = {
+  setup: cmdSetup,
   doctor: cmdDoctor,
   images: cmdImages,
   db: cmdDb,

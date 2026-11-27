@@ -228,6 +228,20 @@ npm install
 npm run setup        # bundle, create the database, build the Docker images, run the doctor
 ```
 
+If something is missing, the guided wizard explains each problem in plain words and fixes
+what it can:
+
+```bash
+node apps/cli/dist/repojudge.cjs setup         # asks before each step
+node apps/cli/dist/repojudge.cjs setup --yes   # accept the defaults without asking
+```
+
+It runs the doctor and explains every failed check, offers to build the missing execution
+images, lists the Ollama models you have installed and offers to select one (it never
+downloads a model), and ends with the command that starts the CacheBox challenge. It
+exits with 0 when tests can run, 2 when only the core features work (for example Docker
+is not running) and 1 when even those do not.
+
 Then open the folder in VS Code and press **F5** (*Run RepoJudge Extension*). An Extension
 Development Host window starts with RepoJudge installed. The second launch configuration
 uses an isolated data directory (`.repojudge-dev/`).
@@ -356,6 +370,7 @@ node apps/cli/dist/repojudge.cjs <command>      # or "npm link" inside apps/cli
 
 | Command | Purpose |
 | --- | --- |
+| `setup [--yes]` | Guided first-time setup: explain problems, build images, pick a model |
 | `doctor` | Check Git, Docker, images, Ollama and the data directory |
 | `images build [cpp\|python\|nodejs]` | Build execution images |
 | `db migrate` | Create or upgrade the database |

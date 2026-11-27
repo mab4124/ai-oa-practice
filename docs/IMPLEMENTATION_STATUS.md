@@ -84,6 +84,11 @@ reference solutions passing every test, and the time-limit probe stopped.
 ### Distribution
 - ✅ README and docs complete for the implemented features.
 - ✅ `npm run setup`.
+- ✅ `repojudge setup [--yes]` wizard: explains each failed doctor check in plain words,
+  offers to build only the missing images, lists installed Ollama models and offers to
+  select one (never downloads), ends with the CacheBox start command - 12 unit tests with
+  scripted answers (`apps/cli/test/setup.test.ts`), plus a real `setup --yes` run without
+  Docker or Ollama (exit code 2, both explained).
 - ✅ VSIX builds (`npm run package`).
 - ✅ VSIX installs into a clean VS Code profile and passes the extension tests from the installed copy (`npm run verify:vsix`).
 - ✅ No API key, no cloud service.
@@ -99,7 +104,7 @@ reference solutions passing every test, and the time-limit probe stopped.
 | --- | --- |
 | ESLint | clean |
 | Typecheck (core, CLI, extension) | clean |
-| Vitest unit | 68 passed |
+| Vitest unit | 80 passed |
 | Vitest Docker integration | 9 passed |
 | Extension integration (dev build) | 10 passed |
 | Extension integration (installed VSIX) | 10 passed |

@@ -15,7 +15,7 @@ challenge, tests, AI model, submit).
       Node 22: `npm ci`, lint, typecheck, unit tests, build. A second job builds the three
       Docker images and runs `npm run test:docker` and `npm run verify:challenges`. Add a
       CI badge to the README.
-- [ ] **`repojudge setup` wizard** in the CLI: runs the doctor and explains each problem
+- [x] **`repojudge setup` wizard** in the CLI: runs the doctor and explains each problem
       in plain words, offers to build the execution images, lists installed Ollama models
       and offers to pick one (never downloads a model), and ends with the command to
       start CacheBox. `--yes` accepts the defaults without prompting. Unit tests with
