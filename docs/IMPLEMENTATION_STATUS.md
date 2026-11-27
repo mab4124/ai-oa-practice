@@ -87,6 +87,11 @@ reference solutions passing every test, and the time-limit probe stopped.
 - ✅ VSIX builds (`npm run package`).
 - ✅ VSIX installs into a clean VS Code profile and passes the extension tests from the installed copy (`npm run verify:vsix`).
 - ✅ No API key, no cloud service.
+- ⚠️ CI workflow (`.github/workflows/ci.yml`): on every push and pull request, Ubuntu with
+  Node 22 runs `npm ci`, lint, typecheck, unit tests and build; a second job builds the three
+  images and runs `npm run test:docker` (with `REPOJUDGE_REQUIRE_DOCKER=1`, so missing images
+  fail instead of skipping) and `npm run verify:challenges`. The first job's steps pass
+  locally; the workflow itself has not yet been observed running on GitHub Actions.
 
 ## Automated test totals (last run)
 

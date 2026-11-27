@@ -1,5 +1,7 @@
 # RepoJudge
 
+[![CI](https://github.com/mab4124/repojudge/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mab4124/repojudge/actions/workflows/ci.yml)
+
 **Practise repository-based coding assessments inside VS Code, entirely on your own machine.**
 
 RepoJudge is an open-source, local-first practice environment for the kind of technical

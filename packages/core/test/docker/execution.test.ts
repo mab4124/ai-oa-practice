@@ -21,6 +21,11 @@ async function availability(): Promise<string | undefined> {
 }
 const skipReason = await availability();
 const ready = skipReason === undefined;
+// CI sets REPOJUDGE_REQUIRE_DOCKER so that a missing engine or image fails the run
+// instead of silently skipping every sandbox test.
+if (!ready && process.env.REPOJUDGE_REQUIRE_DOCKER === '1') {
+  throw new Error(`REPOJUDGE_REQUIRE_DOCKER is set but the Docker suites cannot run: ${skipReason}`);
+}
 
 afterAll(cleanupTempDirs);
 

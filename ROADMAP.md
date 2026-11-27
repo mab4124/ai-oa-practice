@@ -11,7 +11,7 @@ challenge, tests, AI model, submit).
 
 ## Day 1 - Easy setup
 
-- [ ] **CI workflow** (`.github/workflows/ci.yml`): on push and pull request, Ubuntu with
+- [x] **CI workflow** (`.github/workflows/ci.yml`): on push and pull request, Ubuntu with
       Node 22: `npm ci`, lint, typecheck, unit tests, build. A second job builds the three
       Docker images and runs `npm run test:docker` and `npm run verify:challenges`. Add a
       CI badge to the README.
