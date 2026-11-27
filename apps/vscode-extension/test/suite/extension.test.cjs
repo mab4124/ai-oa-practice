@@ -16,8 +16,30 @@ describe('RepoJudge extension', function () {
     assert.ok(api, 'activate() returned the test API');
   });
 
-  it('activates and discovers the six built-in challenges', function () {
-    assert.equal(api.challengeCount(), 6);
+  it('activates and discovers every built-in challenge', function () {
+    const root = path.join(api.core.assetsDir, 'challenges');
+    const manifests = fs.readdirSync(root).flatMap((language) =>
+      fs.statSync(path.join(root, language)).isDirectory()
+        ? fs.readdirSync(path.join(root, language)).filter((id) => fs.existsSync(path.join(root, language, id, 'challenge.yaml')))
+        : [],
+    );
+    assert.ok(manifests.length >= 6, 'at least the six original challenges ship');
+    assert.equal(api.challengeCount(), manifests.length);
+  });
+
+  it('contributes a Get Started walkthrough whose steps all have content', async function () {
+    const [walkthrough] = manifest.contributes.walkthroughs;
+    assert.equal(walkthrough.id, 'repojudge.getStarted');
+    for (const step of walkthrough.steps) {
+      const media = path.resolve(__dirname, '..', '..', step.media.markdown);
+      assert.ok(fs.existsSync(media), `${step.media.markdown} exists`);
+      for (const [, command] of step.description.matchAll(/\(command:([\w.]+)/g)) {
+        if (command.startsWith('repojudge.') && !command.endsWith('.focus')) {
+          assert.ok(manifest.contributes.commands.some((c) => c.command === command), `${command} is contributed`);
+        }
+      }
+    }
+    await vscode.commands.executeCommand('repojudge.getStarted');
   });
 
   it('registers every contributed command', async function () {

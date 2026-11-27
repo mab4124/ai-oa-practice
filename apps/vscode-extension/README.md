@@ -243,6 +243,12 @@ code --install-extension ./repojudge-0.1.0.vsix
 
 Then build the execution images once with **RepoJudge: Build Execution Images**.
 
+The easiest way through first-time setup is the **Get Started with RepoJudge** walkthrough.
+VS Code offers it after installation, or you can open it any time with **RepoJudge: Get
+Started**. It ticks off each step as you do it: checking dependencies, building the images,
+starting CacheBox, running the tests, (optionally) choosing a local AI model and
+submitting.
+
 ### Ollama
 
 See [docs/OLLAMA_SETUP.md](docs/OLLAMA_SETUP.md). In short: install Ollama,
@@ -401,6 +407,8 @@ Run **RepoJudge: Check Dependencies (Doctor)** first: it lists every problem wit
 
 Contributions are welcome - new challenges especially. See
 [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/EXTENSION_DEVELOPMENT.md](docs/EXTENSION_DEVELOPMENT.md).
+What comes next is in [ROADMAP.md](ROADMAP.md): small steps, each finished and tested
+before the next one starts.
 
 ## License
 

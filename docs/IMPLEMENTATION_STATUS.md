@@ -33,6 +33,8 @@ Legend: ✅ verified · ⚠️ implemented, verified only partly (see note) · �
 - ✅ Git diffs available - unit tests; native diff editor against the starter state.
 - ✅ Status bar shows assessment information - extension tests (practice and countdown).
 - ✅ Commands available in the Command Palette - extension test checks every contributed command.
+- ✅ Get Started walkthrough (six steps that complete as their commands run) - extension test
+  checks every step has content and links only to contributed commands, and opens it.
 
 ### AI
 - ✅ Ollama integration works locally - verified end to end against the **real** Ollama 0.34.4

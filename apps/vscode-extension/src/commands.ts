@@ -282,6 +282,10 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Deps): 
     if (picked) await vscode.commands.executeCommand('repojudge.openChangedFileDiff', picked);
   });
 
+  register('repojudge.getStarted', async () => {
+    await vscode.commands.executeCommand('workbench.action.openWalkthrough', `${context.extension.id}#repojudge.getStarted`, false);
+  });
+
   register('repojudge.doctor', async () => {
     const report = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'RepoJudge: checking dependencies...' }, () => core.doctor());
     const out = host.channels.main;

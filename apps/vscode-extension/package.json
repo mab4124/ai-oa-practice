@@ -74,15 +74,71 @@
     },
     "viewsWelcome": [
       {
+        "view": "repojudge.challenges",
+        "contents": "No challenges found.\n[Open the Get Started Guide](command:repojudge.getStarted)\n[Run Doctor](command:repojudge.doctor)"
+      },
+      {
         "view": "repojudge.session",
-        "contents": "No RepoJudge session is open in this window.\n[Browse Challenges](command:repojudge.challenges.focus)\n[Start From Current Workspace](command:repojudge.startFromWorkspace)\n[Import From GitHub](command:repojudge.importGitHub)"
+        "contents": "No RepoJudge session is open in this window.\n[Browse Challenges](command:repojudge.challenges.focus)\n[Start From Current Workspace](command:repojudge.startFromWorkspace)\n[Import From GitHub](command:repojudge.importGitHub)\nNew here? [Open the Get Started Guide](command:repojudge.getStarted)"
       },
       {
         "view": "repojudge.history",
         "contents": "Your past sessions appear here."
       }
     ],
+    "walkthroughs": [
+      {
+        "id": "repojudge.getStarted",
+        "title": "Get Started with RepoJudge",
+        "description": "Set up the sandbox, solve your first repository challenge and read your report.",
+        "steps": [
+          {
+            "id": "check",
+            "title": "Check your setup",
+            "description": "Make sure Docker and Git are ready.\n[Run Doctor](command:repojudge.doctor)",
+            "media": { "markdown": "media/walkthrough/check.md" },
+            "completionEvents": ["onCommand:repojudge.doctor"]
+          },
+          {
+            "id": "images",
+            "title": "Build the execution images",
+            "description": "Build the C++, Python and Node.js sandbox images once (about 1 GB).\n[Build Images](command:repojudge.buildImages)",
+            "media": { "markdown": "media/walkthrough/images.md" },
+            "completionEvents": ["onCommand:repojudge.buildImages"]
+          },
+          {
+            "id": "challenge",
+            "title": "Start your first challenge",
+            "description": "Open CacheBox, a short Python bug-fixing challenge, in its own Git workspace.\n[Start CacheBox](command:repojudge.startPractice?%5B%22cachebox-cache-invalidation%22%5D)\n[Browse All Challenges](command:repojudge.challenges.focus)",
+            "media": { "markdown": "media/walkthrough/challenge.md" },
+            "completionEvents": ["onCommand:repojudge.startPractice", "onCommand:repojudge.startTimed"]
+          },
+          {
+            "id": "tests",
+            "title": "Run the visible tests",
+            "description": "Run the tests and read the failures.\n[Run Tests](command:repojudge.runTests)\n[Open the Testing View](command:workbench.view.testing.focus)",
+            "media": { "markdown": "media/walkthrough/tests.md" },
+            "completionEvents": ["onCommand:repojudge.runTests"]
+          },
+          {
+            "id": "tutor",
+            "title": "Optional: set up the AI tutor",
+            "description": "Use a local Ollama model for explanations and hints. Nothing is downloaded without you.\n[Ollama Setup Guide](command:repojudge.ollamaSetup)\n[Select AI Model](command:repojudge.selectModel)",
+            "media": { "markdown": "media/walkthrough/tutor.md" },
+            "completionEvents": ["onCommand:repojudge.selectModel"]
+          },
+          {
+            "id": "submit",
+            "title": "Submit and read your report",
+            "description": "Run the hidden evaluation tests and get your score.\n[Submit](command:repojudge.submit)\n[Open the Results View](command:repojudge.results.focus)",
+            "media": { "markdown": "media/walkthrough/submit.md" },
+            "completionEvents": ["onCommand:repojudge.submit"]
+          }
+        ]
+      }
+    ],
     "commands": [
+      { "command": "repojudge.getStarted", "title": "Get Started", "category": "RepoJudge", "icon": "$(rocket)" },
       { "command": "repojudge.refreshChallenges", "title": "Refresh Challenges", "category": "RepoJudge", "icon": "$(refresh)" },
       { "command": "repojudge.filterChallenges", "title": "Filter Challenges", "category": "RepoJudge", "icon": "$(filter)" },
       { "command": "repojudge.clearFilters", "title": "Clear Challenge Filters", "category": "RepoJudge", "icon": "$(clear-all)" },
@@ -119,6 +175,7 @@
         { "command": "repojudge.filterChallenges", "when": "view == repojudge.challenges", "group": "navigation@1" },
         { "command": "repojudge.clearFilters", "when": "view == repojudge.challenges && repojudge.filtersActive", "group": "navigation@2" },
         { "command": "repojudge.refreshChallenges", "when": "view == repojudge.challenges", "group": "navigation@3" },
+        { "command": "repojudge.getStarted", "when": "view == repojudge.challenges", "group": "9_help" },
         { "command": "repojudge.runTests", "when": "view == repojudge.session && repojudge.sessionActive", "group": "navigation@1" },
         { "command": "repojudge.showChanges", "when": "view == repojudge.session && repojudge.hasSession", "group": "navigation@2" },
         { "command": "repojudge.submit", "when": "view == repojudge.session && repojudge.sessionActive", "group": "navigation@3" }
