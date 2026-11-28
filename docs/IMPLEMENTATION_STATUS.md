@@ -33,6 +33,13 @@ Legend: ✅ verified · ⚠️ implemented, verified only partly (see note) · �
 - ✅ Git diffs available - unit tests; native diff editor against the starter state.
 - ✅ Status bar shows assessment information - extension tests (practice and countdown).
 - ✅ Commands available in the Command Palette - extension test checks every contributed command.
+- ⚠️ Doctor fix buttons: every failed or warning check offers fixes (Download Docker, Retry,
+  Build Images, Ollama Guide, Select Model) in the doctor notification and in
+  **RepoJudge: Fix Setup Problems**, a quick pick of all problems. The mapping from checks to
+  fixes is covered by 3 core unit tests (`packages/core/test/unit/doctor.test.ts`, including a
+  real doctor run without Docker or Ollama). A new extension test checks the quick pick items
+  for real and synthetic reports, but the extension suite could not be run in the cloud
+  environment (the VS Code download host is blocked there).
 - ✅ Get Started walkthrough (six steps that complete as their commands run) - extension test
   checks every step has content and links only to contributed commands, and opens it.
 

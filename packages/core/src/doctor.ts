@@ -12,6 +12,29 @@ import type { GitClient } from './workspace/git';
 
 export type CheckStatus = 'ok' | 'warning' | 'error';
 
+/**
+ * Something a front end can offer to resolve a failed or warning check. The core only
+ * names the action; the CLI and the extension decide how to perform it.
+ */
+export type DoctorFixAction = 'open-docker-download' | 'retry' | 'build-images' | 'open-ollama-guide' | 'select-model';
+
+export interface DoctorFix {
+  action: DoctorFixAction;
+  /** Short button text. */
+  label: string;
+}
+
+export const DOCTOR_FIXES: Record<DoctorFixAction, DoctorFix> = {
+  'open-docker-download': { action: 'open-docker-download', label: 'Download Docker' },
+  retry: { action: 'retry', label: 'Retry' },
+  'build-images': { action: 'build-images', label: 'Build Images' },
+  'open-ollama-guide': { action: 'open-ollama-guide', label: 'Ollama Guide' },
+  'select-model': { action: 'select-model', label: 'Select Model' },
+};
+
+/** Where the "Download Docker" fix points: Docker's own installation guide. */
+export const DOCKER_DOWNLOAD_URL = 'https://docs.docker.com/get-started/get-docker/';
+
 export interface DoctorCheck {
   id: string;
   label: string;
@@ -21,6 +44,30 @@ export interface DoctorCheck {
   hint?: string;
   /** Features that do not work while this check is not ok. */
   affects?: string;
+  /** Specific fixes for a warning or error, most useful first ("retry" is added by doctorProblems). */
+  fixes?: DoctorFixAction[];
+}
+
+export interface DoctorProblem {
+  check: DoctorCheck;
+  /** At least one fix; "Retry" is always the last one. */
+  fixes: DoctorFix[];
+}
+
+/**
+ * Every failed or warning check with the fixes to offer for it, errors first. Each
+ * problem gets at least "Retry", so there is always something to do about it.
+ */
+export function doctorProblems(report: DoctorReport): DoctorProblem[] {
+  const rank = (status: CheckStatus): number => (status === 'error' ? 0 : 1);
+  return report.checks
+    .filter((check) => check.status !== 'ok')
+    .map((check, index) => ({ check, index }))
+    .sort((a, b) => rank(a.check.status) - rank(b.check.status) || a.index - b.index)
+    .map(({ check }) => {
+      const actions = [...new Set([...(check.fixes ?? []).filter((a) => a !== 'retry'), 'retry' as const])];
+      return { check, fixes: actions.map((action) => DOCTOR_FIXES[action]) };
+    });
 }
 
 export interface DoctorReport {
@@ -115,6 +162,7 @@ export async function runDoctor(deps: DoctorDeps): Promise<DoctorReport> {
     detail: docker.available ? `version ${docker.version}` : (docker.reason ?? 'unavailable'),
     hint: docker.hint,
     affects: docker.available ? undefined : 'running tests and submitting',
+    fixes: docker.available ? undefined : docker.problem === 'not-installed' ? ['open-docker-download', 'retry'] : ['retry'],
   });
 
   // Execution images
@@ -130,6 +178,7 @@ export async function runDoctor(deps: DoctorDeps): Promise<DoctorReport> {
         detail: exists ? adapter.image : `${adapter.image} is not built`,
         hint: exists ? undefined : 'Run "RepoJudge: Build Execution Images" or "repojudge images build" (needs network access once).',
         affects: exists ? undefined : `running ${adapter.dockerContext} challenges`,
+        fixes: exists ? undefined : ['build-images'],
       });
     }
   }
@@ -150,6 +199,7 @@ export async function runDoctor(deps: DoctorDeps): Promise<DoctorReport> {
           detail: `not reachable at ${status.endpoint}`,
           hint: 'Start Ollama. Everything except the AI tutor works without it.',
           affects: 'AI tutor only',
+          fixes: ['open-ollama-guide', 'retry'],
         });
       } else {
         checks.push({ id: 'ollama', label: 'AI tutor (Ollama)', status: 'ok', detail: `version ${status.version ?? 'unknown'} at ${status.endpoint}` });
@@ -163,6 +213,7 @@ export async function runDoctor(deps: DoctorDeps): Promise<DoctorReport> {
             detail: 'no models are installed',
             hint: 'Install a model that fits your hardware, e.g. "ollama pull qwen2.5-coder:7b". RepoJudge never downloads models itself.',
             affects: 'AI tutor only',
+            fixes: ['open-ollama-guide', 'retry'],
           });
         } else if (!selected) {
           checks.push({
@@ -172,6 +223,7 @@ export async function runDoctor(deps: DoctorDeps): Promise<DoctorReport> {
             detail: `${models.length} installed, none selected`,
             hint: 'Pick one with "RepoJudge: Select AI Model" or "repojudge ai use <model>".',
             affects: 'AI tutor only',
+            fixes: ['select-model'],
           });
         } else if (!models.some((m) => m.name === selected)) {
           checks.push({
@@ -181,6 +233,7 @@ export async function runDoctor(deps: DoctorDeps): Promise<DoctorReport> {
             detail: `selected model "${selected}" is not installed`,
             hint: `Installed: ${models.map((m) => m.name).join(', ')}`,
             affects: 'AI tutor only',
+            fixes: ['select-model'],
           });
         } else {
           aiReady = true;
@@ -188,7 +241,7 @@ export async function runDoctor(deps: DoctorDeps): Promise<DoctorReport> {
         }
       }
     } catch (error) {
-      checks.push({ id: 'ollama', label: 'AI tutor (Ollama)', status: 'warning', detail: errorMessage(error), affects: 'AI tutor only' });
+      checks.push({ id: 'ollama', label: 'AI tutor (Ollama)', status: 'warning', detail: errorMessage(error), affects: 'AI tutor only', fixes: ['open-ollama-guide', 'retry'] });
     }
   }
 

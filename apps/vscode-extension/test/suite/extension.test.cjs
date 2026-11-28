@@ -85,6 +85,36 @@ describe('RepoJudge extension', function () {
     assert.ok(report.checks.some((c) => c.id === 'challenges' && c.status === 'ok'));
   });
 
+  it('offers a fix for every failed or warning doctor check', async function () {
+    const report = await vscode.commands.executeCommand('repojudge.doctor');
+    const items = api.doctorFixItems(report);
+    const problems = report.checks.filter((c) => c.status !== 'ok');
+    assert.equal(items.filter((i) => i.separator).length, problems.length);
+    // Each problem's separator is followed by its fixes, ending with Retry.
+    const groups = [];
+    for (const item of items) {
+      if (item.separator) groups.push([]);
+      else groups.at(-1).push(item.action);
+    }
+    for (const fixes of groups) {
+      assert.ok(fixes.length >= 1);
+      assert.equal(fixes.at(-1), 'retry');
+    }
+    // A made-up report with every kind of problem maps to the expected actions.
+    const synthetic = {
+      coreReady: true,
+      executionReady: false,
+      aiReady: false,
+      checks: [
+        { id: 'docker', label: 'Docker engine', status: 'error', detail: 'The docker command was not found.', fixes: ['open-docker-download', 'retry'] },
+        { id: 'image-cpp', label: 'Execution image (cpp)', status: 'warning', detail: 'not built', fixes: ['build-images'] },
+        { id: 'ollama-model', label: 'AI model', status: 'warning', detail: '2 installed, none selected', fixes: ['select-model'] },
+      ],
+    };
+    const actions = api.doctorFixItems(synthetic).filter((i) => !i.separator).map((i) => i.action);
+    assert.deepEqual(actions, ['open-docker-download', 'retry', 'build-images', 'retry', 'select-model', 'retry']);
+  });
+
   it('keeps working when Ollama is unavailable', async function () {
     const status = await api.core.aiStatus();
     // Whether or not Ollama runs on this machine, the call must not throw.

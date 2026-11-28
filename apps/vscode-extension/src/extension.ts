@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
-import { errorMessage, type RepoJudge, type Session } from '@repojudge/core';
+import { doctorProblems, errorMessage, type DoctorReport, type RepoJudge, type Session } from '@repojudge/core';
 import { STARTER_SCHEME, StarterContentProvider, registerCommands } from './commands';
+import { doctorProblemItems } from './doctorFixes';
 import { Host } from './host';
 import { SessionStatusBar } from './statusBar';
 import { RepoJudgeTesting } from './testing';
@@ -17,6 +18,8 @@ export interface RepoJudgeExtensionApi {
   setSession(session: Session | undefined): void;
   statusBarText(): string;
   challengeCount(): number;
+  /** The quick pick items "Fix Setup Problems" would show for a doctor report. */
+  doctorFixItems(report: DoctorReport): { label: string; separator: boolean; action?: string }[];
 }
 
 export async function activate(context: vscode.ExtensionContext): Promise<RepoJudgeExtensionApi | undefined> {
@@ -98,6 +101,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<RepoJu
     setSession: (session) => host.setSession(session),
     statusBarText: () => statusBar.text,
     challengeCount: () => host.core.catalog.list().length,
+    doctorFixItems: (report) =>
+      doctorProblemItems(doctorProblems(report)).map((item) => ({
+        label: item.label,
+        separator: item.kind === vscode.QuickPickItemKind.Separator,
+        action: item.action,
+      })),
   };
 }
 

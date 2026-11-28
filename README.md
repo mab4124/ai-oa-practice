@@ -275,7 +275,10 @@ model by itself.
 
 Install Docker Desktop or Docker Engine and make sure `docker version` works in a terminal.
 **RepoJudge: Check Dependencies (Doctor)** (or `repojudge doctor`) tells you exactly what is
-missing and which features are affected.
+missing and which features are affected. In VS Code, every failed or warning check comes
+with a fix button in the notification (Download Docker, Retry, Build Images, Ollama Guide,
+Select Model), and **RepoJudge: Fix Setup Problems** lists every problem with its fixes in
+a quick pick.
 
 ### Data directory
 

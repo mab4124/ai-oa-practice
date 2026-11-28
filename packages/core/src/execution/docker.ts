@@ -12,10 +12,15 @@ const TMPFS_BYTES = 256 * 1024 * 1024;
 export interface DockerStatus {
   available: boolean;
   version?: string;
+  /** Why Docker is unavailable, for choosing a fix. */
+  problem?: DockerProblem;
   /** Human-readable reason when unavailable. */
   reason?: string;
   hint?: string;
 }
+
+/** `not-installed`: no docker command; `not-running`: no engine; `not-responding`: timed out. */
+export type DockerProblem = 'not-installed' | 'not-running' | 'not-responding';
 
 export interface ContainerSpec {
   image: string;
@@ -58,16 +63,18 @@ export class DockerManager {
     if (result.spawnError) {
       return {
         available: false,
+        problem: 'not-installed',
         reason: 'The docker command was not found.',
         hint: 'Install Docker Desktop (Windows/macOS) or Docker Engine (Linux), then restart VS Code.',
       };
     }
     if (result.timedOut) {
-      return { available: false, reason: 'Docker did not respond in time.', hint: 'Restart Docker Desktop or the Docker service.' };
+      return { available: false, problem: 'not-responding', reason: 'Docker did not respond in time.', hint: 'Restart Docker Desktop or the Docker service.' };
     }
     if (result.exitCode !== 0) {
       return {
         available: false,
+        problem: 'not-running',
         reason: 'Docker is installed but the Docker engine is not running.',
         hint: 'Start Docker Desktop (or run "sudo systemctl start docker" on Linux) and try again.',
       };

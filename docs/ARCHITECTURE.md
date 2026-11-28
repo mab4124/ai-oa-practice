@@ -94,6 +94,7 @@ those tools → Ollama `/api/chat` → `validateResponse` → regenerate or reda
 | `commands.ts` | every command, the starter-content provider for native diffs |
 | `testing.ts` | Testing API controller |
 | `statusBar.ts` | status bar item and timer expiry |
+| `doctorFixes.ts` | fix buttons for doctor problems (notification and quick pick) |
 | `views/*.ts` | tree views (challenges, session, history) and webviews (tutor, results) |
 | `media/` | webview scripts and styles (escaped Markdown rendering, strict CSP) |
 

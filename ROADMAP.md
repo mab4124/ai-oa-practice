@@ -23,7 +23,7 @@ challenge, tests, AI model, submit).
 
 ## Day 2 - Fewer setup surprises
 
-- [ ] **Doctor fix buttons** in VS Code: every failed or warning check offers an action
+- [x] **Doctor fix buttons** in VS Code: every failed or warning check offers an action
       (open the Docker download page, retry, build images, open the Ollama guide, select
       a model) in the notification and in a quick pick of all problems.
 - [ ] **Docker status in the status bar**: a warning item with "Retry" when Docker is not

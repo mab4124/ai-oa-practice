@@ -3,14 +3,17 @@ import * as vscode from 'vscode';
 import {
   RUNNER_PROFILES,
   detectProfile,
+  doctorProblems,
   errorMessage,
   isRepoJudgeError,
   summarizeResult,
   type Challenge,
   type ExecutionResult,
   type RunnerProfile,
+  type DoctorReport,
   type Session,
 } from '@repojudge/core';
+import { notifyDoctorProblems, pickDoctorProblem } from './doctorFixes';
 import type { Host } from './host';
 import { ChallengeTreeProvider, pickChallenge, promptFilter } from './views/challengeTree';
 import { openReportPanel } from './views/resultsView';
@@ -286,8 +289,11 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Deps): 
     await vscode.commands.executeCommand('workbench.action.openWalkthrough', `${context.extension.id}#repojudge.getStarted`, false);
   });
 
+  const checkDependencies = (): Promise<DoctorReport> =>
+    Promise.resolve(vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'RepoJudge: checking dependencies...' }, () => core.doctor()));
+
   register('repojudge.doctor', async () => {
-    const report = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'RepoJudge: checking dependencies...' }, () => core.doctor());
+    const report = await checkDependencies();
     const out = host.channels.main;
     out.appendLine('\n=== RepoJudge doctor ===');
     for (const check of report.checks) {
@@ -296,7 +302,14 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Deps): 
     }
     out.appendLine(`Core: ${report.coreReady ? 'ready' : 'NOT ready'} · Tests: ${report.executionReady ? 'ready' : 'not ready'} · AI: ${report.aiReady ? 'ready' : 'not ready (optional)'}`);
     out.show(true);
+    // Not awaited: the command returns the report while the notification stays open.
+    void notifyDoctorProblems(report);
     return report;
+  });
+
+  register('repojudge.fixProblems', async () => {
+    const report = await checkDependencies();
+    await pickDoctorProblem(doctorProblems(report));
   });
 
   register('repojudge.buildImages', async () => {
