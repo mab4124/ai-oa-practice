@@ -10,10 +10,12 @@ import {
   type Challenge,
   type ExecutionResult,
   type RunnerProfile,
+  type DockerStatus,
   type DoctorReport,
   type Session,
 } from '@repojudge/core';
-import { notifyDoctorProblems, pickDoctorProblem } from './doctorFixes';
+import { notifyDoctorProblems, pickDoctorProblem, runDoctorFix } from './doctorFixes';
+import type { DockerStatusBar } from './dockerStatusBar';
 import type { Host } from './host';
 import { ChallengeTreeProvider, pickChallenge, promptFilter } from './views/challengeTree';
 import { openReportPanel } from './views/resultsView';
@@ -34,7 +36,17 @@ interface Deps {
   host: Host;
   challenges: ChallengeTreeProvider;
   tutor: TutorViewProvider;
+  docker: DockerStatusBar;
   refreshViews: () => void;
+}
+
+/** Explain that Docker is unavailable, with Retry (and Download Docker when it is not installed). */
+async function notifyDockerUnavailable(status: DockerStatus, prefix: string): Promise<void> {
+  const buttons = status.problem === 'not-installed' ? ['Download Docker', 'Retry'] : ['Retry'];
+  const message = `${prefix}: ${status.reason ?? 'Docker is unavailable.'}${status.hint ? ` ${status.hint}` : ''}`;
+  const choice = await vscode.window.showWarningMessage(message, ...buttons);
+  if (choice === 'Retry') await vscode.commands.executeCommand('repojudge.checkDocker');
+  if (choice === 'Download Docker') await runDoctorFix('open-docker-download');
 }
 
 async function openWorkspace(host: Host, session: Session, forceNew?: boolean): Promise<void> {
@@ -192,6 +204,12 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Deps): 
 
   const runTests = async (files: string[] | undefined, token?: vscode.CancellationToken): Promise<ExecutionResult | undefined> => {
     const session = requireSession();
+    // Check Docker first, so an unavailable engine is reported plainly instead of as a failed run.
+    const docker = await deps.docker.check();
+    if (!docker.available) {
+      void notifyDockerUnavailable(docker, 'RepoJudge cannot run the tests');
+      return undefined;
+    }
     const challenge = core.challengeFor(session);
     if (!(await confirmExecution(host, challenge))) return undefined;
     await vscode.workspace.saveAll(false);
@@ -204,6 +222,8 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Deps): 
     );
     host.channels.execution.appendLine(`=== ${summarizeResult(result)} ===`);
     if (result.status === 'infrastructure-error') {
+      // Docker may have stopped during the run; keep the status bar accurate.
+      void deps.docker.check();
       const pick = await vscode.window.showErrorMessage(`Tests could not run: ${result.infrastructureMessage}`, 'Run Doctor', 'Build Images');
       if (pick === 'Run Doctor') void vscode.commands.executeCommand('repojudge.doctor');
       if (pick === 'Build Images') void vscode.commands.executeCommand('repojudge.buildImages');
@@ -305,6 +325,13 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Deps): 
     // Not awaited: the command returns the report while the notification stays open.
     void notifyDoctorProblems(report);
     return report;
+  });
+
+  register('repojudge.checkDocker', async () => {
+    const status = await deps.docker.check();
+    if (status.available) void vscode.window.showInformationMessage(status.version ? `RepoJudge: Docker ${status.version} is running.` : 'RepoJudge: Docker is running.');
+    else void notifyDockerUnavailable(status, 'RepoJudge');
+    return status;
   });
 
   register('repojudge.fixProblems', async () => {

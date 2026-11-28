@@ -157,6 +157,7 @@
       { "command": "repojudge.startFromWorkspace", "title": "Start Challenge From Current Workspace", "category": "RepoJudge" },
       { "command": "repojudge.importGitHub", "title": "Import Repository From GitHub", "category": "RepoJudge" },
       { "command": "repojudge.doctor", "title": "Check Dependencies (Doctor)", "category": "RepoJudge" },
+      { "command": "repojudge.checkDocker", "title": "Check Docker", "category": "RepoJudge" },
       { "command": "repojudge.fixProblems", "title": "Fix Setup Problems", "category": "RepoJudge", "icon": "$(tools)" },
       { "command": "repojudge.buildImages", "title": "Build Execution Images", "category": "RepoJudge" },
       { "command": "repojudge.selectModel", "title": "Select AI Model", "category": "RepoJudge" },

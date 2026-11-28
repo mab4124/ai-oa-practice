@@ -40,6 +40,12 @@ Legend: ✅ verified · ⚠️ implemented, verified only partly (see note) · �
   real doctor run without Docker or Ollama). A new extension test checks the quick pick items
   for real and synthetic reports, but the extension suite could not be run in the cloud
   environment (the VS Code download host is blocked there).
+- ⚠️ Docker status in the status bar: a warning item ("Docker not running · Retry", or "not
+  found" / "not responding") appears only while Docker is unavailable. Docker is checked at
+  activation, before every test run (the run stops with a Retry notification instead of
+  failing), when the item is clicked (**RepoJudge: Check Docker**) and every 30 s while it is
+  down. The cause detection is covered by 2 core unit tests with a missing and a fake
+  `docker` command; the new extension test could not be run here (VS Code download blocked).
 - ✅ Get Started walkthrough (six steps that complete as their commands run) - extension test
   checks every step has content and links only to contributed commands, and opens it.
 

@@ -82,6 +82,8 @@ assessment report tab.
 - Context actions on challenges: Open Challenge, Start Practice, Start Timed Assessment,
   View Requirements, Reset Workspace.
 - Status bar with the challenge, the countdown or elapsed time and the last test result.
+- A Docker warning in the status bar while Docker is not running ("Docker not running ·
+  Retry"), checked at start-up, before every test run and every 30 seconds until it works.
 - Native Test Explorer: test files are discovered from the challenge; individual cases
   appear after the first run (they are only known once the runner has executed).
   Failures link to the test's line.

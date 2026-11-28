@@ -26,7 +26,7 @@ challenge, tests, AI model, submit).
 - [x] **Doctor fix buttons** in VS Code: every failed or warning check offers an action
       (open the Docker download page, retry, build images, open the Ollama guide, select
       a model) in the notification and in a quick pick of all problems.
-- [ ] **Docker status in the status bar**: a warning item with "Retry" when Docker is not
+- [x] **Docker status in the status bar**: a warning item with "Retry" when Docker is not
       running, checked at activation and before a test run, so a failing run is not the
       first sign.
 - [ ] **Hash-based image tags**: derive each image tag from a hash of its Dockerfile and

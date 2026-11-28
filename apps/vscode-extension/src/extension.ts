@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { doctorProblems, errorMessage, type DoctorReport, type RepoJudge, type Session } from '@repojudge/core';
 import { STARTER_SCHEME, StarterContentProvider, registerCommands } from './commands';
 import { doctorProblemItems } from './doctorFixes';
+import { DockerStatusBar } from './dockerStatusBar';
 import { Host } from './host';
 import { SessionStatusBar } from './statusBar';
 import { RepoJudgeTesting } from './testing';
@@ -17,6 +18,8 @@ export interface RepoJudgeExtensionApi {
   currentSession(): Session | undefined;
   setSession(session: Session | undefined): void;
   statusBarText(): string;
+  /** Text of the Docker warning item; empty while Docker is available or not yet checked. */
+  dockerStatusText(): string;
   challengeCount(): number;
   /** The quick pick items "Fix Setup Problems" would show for a doctor report. */
   doctorFixItems(report: DoctorReport): { label: string; separator: boolean; action?: string }[];
@@ -51,7 +54,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<RepoJu
     sessionTree.refresh();
     history.refresh();
   };
-  const { runTests, submit } = registerCommands(context, { host, challenges, tutor, refreshViews });
+  // Check Docker at activation, so a stopped engine shows before the first test run.
+  const docker = new DockerStatusBar(host);
+  context.subscriptions.push(docker);
+  void docker.check();
+
+  const { runTests, submit } = registerCommands(context, { host, challenges, tutor, docker, refreshViews });
 
   const testing = new RepoJudgeTesting(host, (files, token) => runTests(files, token));
   context.subscriptions.push(testing);
@@ -100,6 +108,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<RepoJu
     currentSession: () => host.currentSession,
     setSession: (session) => host.setSession(session),
     statusBarText: () => statusBar.text,
+    dockerStatusText: () => docker.text,
     challengeCount: () => host.core.catalog.list().length,
     doctorFixItems: (report) =>
       doctorProblemItems(doctorProblems(report)).map((item) => ({

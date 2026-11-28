@@ -79,6 +79,18 @@ describe('RepoJudge extension', function () {
     api.setSession(practice);
   });
 
+  it('shows a Docker warning in the status bar only while Docker is unavailable', async function () {
+    const status = await vscode.commands.executeCommand('repojudge.checkDocker');
+    assert.equal(typeof status.available, 'boolean');
+    if (status.available) {
+      assert.equal(api.dockerStatusText(), '');
+    } else {
+      assert.match(api.dockerStatusText(), /Docker not (found|running|responding) · Retry/);
+      // Without Docker a test run stops before starting a container and reports nothing.
+      assert.equal(await vscode.commands.executeCommand('repojudge.runTests'), undefined);
+    }
+  });
+
   it('runs the doctor checks', async function () {
     const report = await vscode.commands.executeCommand('repojudge.doctor');
     assert.ok(report.checks.some((c) => c.id === 'git' && c.status === 'ok'));

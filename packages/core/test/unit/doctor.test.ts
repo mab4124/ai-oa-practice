@@ -1,6 +1,7 @@
+import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { DOCTOR_FIXES, RepoJudge, doctorProblems, type DoctorCheck, type DoctorReport } from '../../src/index';
+import { DOCTOR_FIXES, DockerManager, RepoJudge, doctorProblems, silentLogger, type DoctorCheck, type DoctorReport } from '../../src/index';
 import { cleanupTempDirs, makeChallengeBundle, tempDir } from '../helpers';
 
 afterAll(cleanupTempDirs);
@@ -62,5 +63,28 @@ describe('doctor fixes', () => {
     } finally {
       core.close();
     }
+  });
+});
+
+describe('Docker status', () => {
+  const fakeDocker = (script: string): string => {
+    const dir = tempDir('rj-fake-docker-');
+    const file = path.join(dir, 'docker');
+    fs.writeFileSync(file, `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+    return file;
+  };
+
+  it('tells a missing docker command apart from a stopped engine', async () => {
+    const missing = await new DockerManager(path.join(tempDir(), 'no-such-docker'), silentLogger).status();
+    expect(missing).toMatchObject({ available: false, problem: 'not-installed' });
+    expect(missing.hint).toMatch(/Install Docker/);
+  });
+
+  it.skipIf(process.platform === 'win32')('reports a stopped engine and a running one', async () => {
+    const stopped = await new DockerManager(fakeDocker('echo "Cannot connect to the Docker daemon" >&2; exit 1'), silentLogger).status();
+    expect(stopped).toMatchObject({ available: false, problem: 'not-running' });
+    expect(stopped.hint).toMatch(/Start Docker/);
+    const running = await new DockerManager(fakeDocker('echo 29.3.0'), silentLogger).status();
+    expect(running).toEqual({ available: true, version: '29.3.0' });
   });
 });
