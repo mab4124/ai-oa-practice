@@ -1,21 +1,24 @@
+import * as path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { ADAPTERS, DockerManager, MANAGED_LABEL, TestRunner, runProcess, silentLogger, type ResourceLimits } from '../../src/index';
-import { cleanupTempDirs, tempDir, writeFiles } from '../helpers';
+import { ADAPTERS, DockerManager, ExecutionImages, MANAGED_LABEL, TestRunner, runProcess, silentLogger, type ResourceLimits, type RunnerProfile } from '../../src/index';
+import { REPO_ROOT, cleanupTempDirs, tempDir, writeFiles } from '../helpers';
 
 /**
  * Integration tests against the real Docker engine. They are skipped (with a message)
  * when Docker or the RepoJudge images are not available, e.g. on CI without Docker.
  */
 const docker = new DockerManager('docker', silentLogger);
-const runner = new TestRunner(docker, silentLogger);
+const images = new ExecutionImages(path.join(REPO_ROOT, 'docker'));
+const runner = new TestRunner(docker, silentLogger, images);
 const LIMITS: ResourceLimits = { memoryMb: 256, cpus: 1, timeoutSeconds: 20, caseTimeoutSeconds: 5, buildTimeoutSeconds: 120, pids: 64 };
 
 // Decided before the tests are collected, so unavailable Docker skips instead of failing.
 async function availability(): Promise<string | undefined> {
   const status = await docker.status();
   if (!status.available) return status.reason ?? 'Docker unavailable';
-  for (const adapter of Object.values(ADAPTERS)) {
-    if (!(await docker.imageExists(adapter.image))) return `${adapter.image} is not built (run "npm run docker:build")`;
+  for (const profile of Object.keys(ADAPTERS) as RunnerProfile[]) {
+    const image = images.image(profile);
+    if (!(await docker.imageExists(image))) return `${image} is not built (run "npm run docker:build")`;
   }
   return undefined;
 }

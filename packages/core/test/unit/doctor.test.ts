@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { DOCTOR_FIXES, DockerManager, RepoJudge, doctorProblems, silentLogger, type DoctorCheck, type DoctorReport } from '../../src/index';
+import { DOCTOR_FIXES, DockerManager, ExecutionImages, RepoJudge, doctorProblems, silentLogger, type DoctorCheck, type DoctorReport } from '../../src/index';
 import { cleanupTempDirs, makeChallengeBundle, tempDir } from '../helpers';
 
 afterAll(cleanupTempDirs);
@@ -86,5 +86,54 @@ describe('Docker status', () => {
     expect(stopped.hint).toMatch(/Start Docker/);
     const running = await new DockerManager(fakeDocker('echo 29.3.0'), silentLogger).status();
     expect(running).toEqual({ available: true, version: '29.3.0' });
+  });
+});
+
+describe('execution image checks', () => {
+  it.skipIf(process.platform === 'win32')('reports images out of date when only an older tag exists', async () => {
+    const assets = tempDir('rj-assets-');
+    makeChallengeBundle(path.join(assets, 'challenges'));
+    for (const context of ['cpp', 'python', 'nodejs']) {
+      fs.mkdirSync(path.join(assets, 'docker', context), { recursive: true });
+      fs.writeFileSync(path.join(assets, 'docker', context, 'Dockerfile'), `FROM example/${context}\n`);
+    }
+    const cppImage = new ExecutionImages(path.join(assets, 'docker')).image('cpp-cmake-ctest');
+    // A fake docker: the engine runs, the current C++ image exists, Python has only the
+    // old manually versioned tag "1", and Node.js has never been built.
+    const docker = path.join(tempDir('rj-fake-docker-'), 'docker');
+    fs.writeFileSync(
+      docker,
+      [
+        '#!/bin/sh',
+        'case "$1 $2" in',
+        '  "version --format") echo 29.3.0 ;;',
+        `  "image inspect") [ "$5" = "${cppImage}" ] && echo sha256:abc && exit 0; exit 1 ;;`,
+        '  "image ls") [ "$5" = "repojudge/runner-python" ] && printf "1\\n<none>\\n"; exit 0 ;;',
+        '  *) exit 1 ;;',
+        'esac',
+        '',
+      ].join('\n'),
+      { mode: 0o755 },
+    );
+    const withFake = RepoJudge.open({
+      dataDir: tempDir('rj-data-'),
+      assetsDir: assets,
+      settingsOverride: { ai: { enabled: false }, execution: { dockerPath: docker } },
+    });
+    try {
+      const report = await withFake.doctor();
+      const byId = new Map(report.checks.map((c) => [c.id, c]));
+      expect(byId.get('image-cpp')).toMatchObject({ status: 'ok', detail: cppImage });
+      const python = byId.get('image-python');
+      expect(python).toMatchObject({ status: 'warning', outdated: true, fixes: ['build-images'] });
+      expect(python?.detail).toContain('images out of date: repojudge/runner-python:1');
+      expect(python?.detail).toContain(withFake.imageFor('python-pytest'));
+      const node = byId.get('image-nodejs');
+      expect(node).toMatchObject({ status: 'warning', detail: `${withFake.imageFor('node-test')} is not built` });
+      expect(node?.outdated).toBeUndefined();
+      expect(report.executionReady).toBe(false);
+    } finally {
+      withFake.close();
+    }
   });
 });

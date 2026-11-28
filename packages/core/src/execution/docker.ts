@@ -87,6 +87,13 @@ export class DockerManager {
     return !result.spawnError && result.exitCode === 0;
   }
 
+  /** Tags present locally for an image repository, e.g. ["3f2a9c0b1d4e"] for repojudge/runner-python. */
+  async imageTags(repository: string): Promise<string[]> {
+    const result = await runProcess(this.dockerPath, ['image', 'ls', '--format', '{{.Tag}}', repository], { timeoutMs: 15_000 });
+    if (result.spawnError || result.exitCode !== 0) return [];
+    return [...new Set(result.stdout.split(/\r?\n/).map((t) => t.trim()).filter((t) => t && t !== '<none>'))];
+  }
+
   /** Build an image from a local context directory. This is the only step that needs network access. */
   async buildImage(image: string, contextDir: string, onLine?: (line: string) => void): Promise<void> {
     if (!fs.existsSync(path.join(contextDir, 'Dockerfile'))) {

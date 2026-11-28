@@ -15,6 +15,7 @@ export * from './execution/results';
 export * from './execution/junit';
 export * from './execution/docker';
 export * from './execution/adapters';
+export * from './execution/images';
 export * from './execution/runner';
 export * from './evaluation/staging';
 export * from './challenges/verify';

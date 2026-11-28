@@ -20,6 +20,8 @@ const REPO_ROOT = path.resolve(__dirname, '../../..');
 interface FakeOptions {
   docker?: boolean;
   missingImages?: string[];
+  /** Image contexts with an older build: reported as out of date until rebuilt. */
+  outdatedImages?: string[];
   gitMissing?: boolean;
   models?: OllamaModel[] | 'unreachable';
   settings?: DeepPartial<Settings>;
@@ -54,9 +56,16 @@ function fakeCore(options: FakeOptions = {}) {
       let imagesReady = options.docker !== false;
       if (options.docker !== false) {
         for (const adapter of Object.values(ADAPTERS)) {
-          const exists = !missing.has(adapter.dockerContext) || built.has(adapter.dockerContext);
+          const outdated = (options.outdatedImages ?? []).includes(adapter.dockerContext);
+          const exists = (!missing.has(adapter.dockerContext) && !outdated) || built.has(adapter.dockerContext);
           if (!exists) imagesReady = false;
-          checks.push({ id: `image-${adapter.dockerContext}`, label: `Execution image (${adapter.dockerContext})`, status: exists ? 'ok' : 'warning', detail: adapter.image });
+          checks.push({
+            id: `image-${adapter.dockerContext}`,
+            label: `Execution image (${adapter.dockerContext})`,
+            status: exists ? 'ok' : 'warning',
+            detail: core.imageFor(adapter.profile),
+            outdated: !exists && outdated ? true : undefined,
+          });
         }
       }
       const selected = state.settings.ai.model;
@@ -71,6 +80,9 @@ function fakeCore(options: FakeOptions = {}) {
         onLine?.(profile, 'Step 1/5');
         built.add(ADAPTERS[profile].dockerContext);
       }
+    },
+    imageFor(profile) {
+      return `${ADAPTERS[profile].imageRepository}:0123456789ab`;
     },
     ollama() {
       return {
@@ -126,6 +138,17 @@ describe('repojudge setup', () => {
     expect(text).toContain('1. qwen2.5-coder:7b (7.6B, 4.7 GB)');
     expect(text).toContain('The tutor will use llama3.2:3b.');
     expect(text.trimEnd().endsWith(`repojudge start ${FIRST_CHALLENGE_ID}`)).toBe(true);
+  });
+
+  it('rebuilds out-of-date images and says why', async () => {
+    const { core, state } = fakeCore({ missingImages: ['cpp'], outdatedImages: ['python'], models: MODELS });
+    const { io, output } = scriptedIo();
+    expect(await runSetup(core, io, { yes: true })).toBe(0);
+    expect(state.buildCalls).toEqual([['cpp-cmake-ctest', 'python-pytest']]);
+    const text = output();
+    expect(text).toContain('Missing execution images: repojudge/runner-cpp:0123456789ab.');
+    expect(text).toContain('Out-of-date execution images (a Dockerfile or runner script changed): repojudge/runner-python:0123456789ab.');
+    expect(text).toContain('Its Dockerfile or runner script changed since this image was built');
   });
 
   it('accepts the defaults with --yes without asking anything', async () => {

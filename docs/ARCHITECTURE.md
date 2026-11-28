@@ -34,7 +34,7 @@ TypeScript source, so it has no separate build output.
 | `challenges/` | manifest schema (`manifest.ts`), discovery (`catalog.ts`), repository import (`importer.ts`), end-to-end verification (`verify.ts`) |
 | `workspace/` | Git wrapper (`git.ts`) and `WorkspaceManager`: copy the starter, record `refs/repojudge/starter`, changed files, diffs, reset |
 | `sessions/` | `SessionManager`, wall-clock timers (`computeTimer`) |
-| `execution/` | `DockerManager` (the only Docker caller), language `adapters.ts`, JUnit parsing, `TestRunner`, structured `results.ts` |
+| `execution/` | `DockerManager` (the only Docker caller), language `adapters.ts`, hash-tagged `images.ts`, JUnit parsing, `TestRunner`, structured `results.ts` |
 | `evaluation/` | staging a workspace copy for evaluation, deterministic `scoring.ts`, `report.ts`, `submission.ts` |
 | `indexer/` | exclusions, symbol and import extraction, `RepositoryIndex` with retrieval |
 | `ai/` | `OllamaClient`, read-only `tools.ts`, `prompts.ts`, response `policy.ts`, `Tutor` orchestrator |
@@ -104,7 +104,8 @@ else is a native tree view, command, status bar item, Test Explorer item or diff
 
 ## Extending
 
-- **A new language** - add a Dockerfile and runner script under `docker/<lang>/`, a
+- **A new language** - add a Dockerfile and runner script under `docker/<lang>/` (the image
+  tag is derived from a hash of that folder, so there is no version to bump), a
   `RunnerAdapter` in `execution/adapters.ts`, a profile name in `shared/types.ts`, and
   symbol patterns in `indexer/symbols.ts`.
 - **Better retrieval** - `RepositoryIndex.retrieve` is the only retrieval entry point; a

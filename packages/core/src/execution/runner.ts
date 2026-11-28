@@ -5,6 +5,7 @@ import type { Logger } from '../shared/logger';
 import type { ResourceLimits, RunnerProfile } from '../shared/types';
 import { adapterFor, type RunnerAdapter } from './adapters';
 import type { DockerManager } from './docker';
+import type { ImageResolver } from './images';
 import { parseJUnit } from './junit';
 import type {
   CompilationStatus,
@@ -166,6 +167,7 @@ export class TestRunner {
   constructor(
     private readonly docker: DockerManager,
     private readonly logger: Logger,
+    private readonly images: ImageResolver,
   ) {}
 
   async run(request: RunRequest): Promise<ExecutionResult> {
@@ -196,10 +198,11 @@ export class TestRunner {
     ];
 
     // compile + test (inside the container)
+    const image = this.images.image(request.profile);
     let outcome;
     try {
       outcome = await this.docker.run({
-        image: adapter.image,
+        image,
         sourceDir: request.sourceDir,
         command,
         limits,
@@ -262,8 +265,12 @@ export class TestRunner {
     }
     const status = await this.docker.status();
     if (!status.available) return `${status.reason ?? 'Docker is unavailable.'} ${status.hint ?? ''}`.trim();
-    if (!(await this.docker.imageExists(adapter.image))) {
-      return `The execution image ${adapter.image} has not been built yet. Run "RepoJudge: Build Execution Images" (or "repojudge images build") once while online.`;
+    const image = this.images.image(request.profile);
+    if (!(await this.docker.imageExists(image))) {
+      const older = (await this.docker.imageTags(adapter.imageRepository)).length > 0;
+      return older
+        ? `The execution image ${image} is out of date: its Dockerfile or runner script changed since the image was built. Run "RepoJudge: Build Execution Images" (or "repojudge images build") to rebuild it.`
+        : `The execution image ${image} has not been built yet. Run "RepoJudge: Build Execution Images" (or "repojudge images build") once while online.`;
     }
     return undefined;
   }

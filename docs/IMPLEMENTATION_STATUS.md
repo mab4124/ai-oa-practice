@@ -73,6 +73,15 @@ Legend: ✅ verified · ⚠️ implemented, verified only partly (see note) · �
 - ✅ Docker integration, C++ / Python / Node.js challenges compile and run - `npm run verify:challenges`.
 - ✅ Timeouts, memory limits, PID limits, network isolation, read-only source, non-root, cleanup, cancellation - Docker integration tests.
 - ✅ Structured results.
+- ✅ Hash-based image tags: each image is tagged with a 12-character SHA-256 of its build
+  context (`docker/<language>/`: Dockerfile and runner scripts, paths, sizes and bytes), replacing
+  the manual `IMAGE_VERSION`. An image built from older files no longer matches, so it is never
+  reused; the doctor reports "images out of date" (with the old and the needed tag) and offers
+  Build Images, test runs say the image is out of date, and `repojudge setup` rebuilds it.
+  Covered by 4 unit tests for the hash and tags, a doctor test with a fake `docker` (current, old
+  and missing images) and a setup wizard test; also checked with the real CLI against Docker: an
+  image tagged `:1` was reported out of date, and after tagging it with the new hash the doctor
+  reported it ok and both Python challenges verified.
 
 ### Challenges
 
@@ -135,9 +144,6 @@ reference solutions passing every test, and the time-limit probe stopped.
 - **Test Explorer granularity**: test files are discovered statically; individual cases
   appear after the first run, and running one case runs its whole file.
 - **Retrieval is lexical** (no Tree-sitter or embeddings yet).
-- **Images are tagged by a manual version** (`IMAGE_VERSION` in
-  `execution/adapters.ts`); after changing a Dockerfile or runner script, bump it or
-  rebuild the images.
 - **Docker is not a perfect isolation boundary**; evaluation assets and tutor
   restrictions cannot be secret from or binding on the machine owner (documented in
   SECURITY.md).
@@ -148,7 +154,6 @@ reference solutions passing every test, and the time-limit probe stopped.
 - Prompt tuning per model size, and tutor runs with larger models.
 - A GitHub clone test in CI with network access.
 - Tree-sitter-based symbols and optional local embeddings.
-- Hash-based image versioning.
 - Screenshots and a demo GIF.
 - The future extensions listed in the project brief (more languages, challenge registry,
   instructor mode, ...).

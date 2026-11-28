@@ -4,6 +4,7 @@ import { OllamaClient } from './ai/ollama';
 import type { ChallengeCatalog } from './challenges/catalog';
 import { ADAPTERS } from './execution/adapters';
 import type { DockerManager } from './execution/docker';
+import type { ExecutionImages } from './execution/images';
 import type { RepoJudgeDatabase } from './persistence/database';
 import { errorMessage } from './shared/errors';
 import type { DataPaths } from './shared/paths';
@@ -44,6 +45,8 @@ export interface DoctorCheck {
   hint?: string;
   /** Features that do not work while this check is not ok. */
   affects?: string;
+  /** For an execution image check: an older build exists, but not one of the current build context. */
+  outdated?: boolean;
   /** Specific fixes for a warning or error, most useful first ("retry" is added by doctorProblems). */
   fixes?: DoctorFixAction[];
 }
@@ -85,6 +88,7 @@ export interface DoctorDeps {
   catalog: ChallengeCatalog;
   git: GitClient;
   docker: DockerManager;
+  images: ExecutionImages;
 }
 
 /**
@@ -169,16 +173,30 @@ export async function runDoctor(deps: DoctorDeps): Promise<DoctorReport> {
   let imagesReady = docker.available;
   if (docker.available) {
     for (const adapter of Object.values(ADAPTERS)) {
-      const exists = await deps.docker.imageExists(adapter.image);
-      if (!exists) imagesReady = false;
+      const image = deps.images.image(adapter.profile);
+      const id = `image-${adapter.dockerContext}`;
+      const label = `Execution image (${adapter.dockerContext})`;
+      if (await deps.docker.imageExists(image)) {
+        checks.push({ id, label, status: 'ok', detail: image });
+        continue;
+      }
+      imagesReady = false;
+      const older = await deps.docker.imageTags(adapter.imageRepository);
       checks.push({
-        id: `image-${adapter.dockerContext}`,
-        label: `Execution image (${adapter.dockerContext})`,
-        status: exists ? 'ok' : 'warning',
-        detail: exists ? adapter.image : `${adapter.image} is not built`,
-        hint: exists ? undefined : 'Run "RepoJudge: Build Execution Images" or "repojudge images build" (needs network access once).',
-        affects: exists ? undefined : `running ${adapter.dockerContext} challenges`,
-        fixes: exists ? undefined : ['build-images'],
+        id,
+        label,
+        status: 'warning',
+        detail:
+          older.length > 0
+            ? `images out of date: ${older.map((tag) => `${adapter.imageRepository}:${tag}`).join(', ')} was built from an older Dockerfile or runner script; ${image} is needed`
+            : `${image} is not built`,
+        hint:
+          older.length > 0
+            ? 'Rebuild it with "RepoJudge: Build Execution Images" or "repojudge images build". The old image can be removed with "docker image rm".'
+            : 'Run "RepoJudge: Build Execution Images" or "repojudge images build" (needs network access once).',
+        affects: `running ${adapter.dockerContext} challenges`,
+        outdated: older.length > 0 || undefined,
+        fixes: ['build-images'],
       });
     }
   }

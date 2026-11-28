@@ -252,6 +252,11 @@ Building the images downloads base images once (about 1 GB); afterwards test run
 offline. Without Docker, use `npm run setup -- --skip-images` and build them later with
 `npm run docker:build`.
 
+Each image is tagged with a hash of its Dockerfile and runner scripts
+(`repojudge/runner-python:<12-character hash>`). When those files change, for example after an
+update, the doctor reports the image as out of date and offers to rebuild it; an old image
+is never reused.
+
 ### As a VSIX
 
 ```bash

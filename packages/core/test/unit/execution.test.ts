@@ -1,6 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
 import {
+  ADAPTERS,
+  ExecutionImages,
+  IMAGE_TAG_LENGTH,
   MarkerStreamParser,
+  contextHash,
   cppAdapter,
   nodeAdapter,
   parseJUnit,
@@ -11,7 +17,11 @@ import {
   clampLimits,
   defaultSettings,
   type ExecutionResult,
+  type RunnerProfile,
 } from '../../src/index';
+import { REPO_ROOT, cleanupTempDirs, tempDir, writeFiles } from '../helpers';
+
+afterAll(cleanupTempDirs);
 
 describe('JUnit parsing and adapters', () => {
   it('maps pytest classnames to files and keeps failure messages', () => {
@@ -160,5 +170,56 @@ describe('deterministic scoring', () => {
     const view = toCandidateView(result());
     expect(view.suites[1]).toMatchObject({ passed: 5, total: 10, tests: [], output: '' });
     expect(JSON.stringify(view)).not.toContain('hidden_');
+  });
+});
+
+describe('hash-based image tags', () => {
+  const context = (files: Record<string, string>): string => {
+    const dir = tempDir('rj-docker-ctx-');
+    writeFiles(dir, files);
+    return dir;
+  };
+
+  it('derives a stable tag from the Dockerfile and runner scripts', () => {
+    const a = context({ Dockerfile: 'FROM alpine:3.21\n', 'run-tests.sh': 'echo hi\n' });
+    const b = context({ 'run-tests.sh': 'echo hi\n', Dockerfile: 'FROM alpine:3.21\n' });
+    expect(contextHash(a)).toMatch(new RegExp(`^[0-9a-f]{${IMAGE_TAG_LENGTH}}$`));
+    expect(contextHash(a)).toBe(contextHash(b));
+  });
+
+  it('changes the tag when any file changes, is added, removed or renamed', () => {
+    const base = { Dockerfile: 'FROM alpine:3.21\n', 'run-tests.sh': 'echo hi\n' };
+    const hashes = [
+      contextHash(context(base)),
+      contextHash(context({ ...base, 'run-tests.sh': 'echo hello\n' })),
+      contextHash(context({ ...base, 'syntax-check.cjs': '' })),
+      contextHash(context({ Dockerfile: base.Dockerfile })),
+      contextHash(context({ Dockerfile: base.Dockerfile, 'run.sh': base['run-tests.sh'] })),
+      // Moving bytes between files must not collide either.
+      contextHash(context({ Dockerfile: 'FROM alpine:3.21\necho hi\n', 'run-tests.sh': '' })),
+    ];
+    expect(new Set(hashes).size).toBe(hashes.length);
+  });
+
+  it('tags each built-in image with the hash of its own build context', () => {
+    const images = new ExecutionImages(path.join(REPO_ROOT, 'docker'));
+    const tags = new Set<string>();
+    for (const profile of Object.keys(ADAPTERS) as RunnerProfile[]) {
+      const adapter = ADAPTERS[profile];
+      expect(images.contextDir(profile)).toBe(path.join(REPO_ROOT, 'docker', adapter.dockerContext));
+      expect(images.image(profile)).toBe(`${adapter.imageRepository}:${contextHash(images.contextDir(profile))}`);
+      tags.add(images.tag(profile));
+    }
+    expect(tags.size).toBe(3);
+  });
+
+  it('picks up a changed runner script without a restart', () => {
+    const dir = tempDir('rj-docker-assets-');
+    writeFiles(dir, { 'python/Dockerfile': 'FROM python:3.12-slim\n', 'python/run-tests.sh': 'v1\n' });
+    const images = new ExecutionImages(dir);
+    const before = images.image('python-pytest');
+    fs.writeFileSync(path.join(dir, 'python', 'run-tests.sh'), 'v2\n');
+    expect(images.image('python-pytest')).not.toBe(before);
+    expect(images.image('python-pytest').startsWith('repojudge/runner-python:')).toBe(true);
   });
 });

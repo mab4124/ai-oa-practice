@@ -18,6 +18,8 @@ export interface SetupCore {
   readonly settings: Settings;
   doctor(): Promise<DoctorReport>;
   buildImages(profiles?: RunnerProfile[], onLine?: (profile: RunnerProfile, line: string) => void): Promise<void>;
+  /** The image tag a profile needs (hash of its Dockerfile and runner scripts). */
+  imageFor(profile: RunnerProfile): string;
   ollama(): { listModels(): Promise<OllamaModel[]> };
   saveSettings(patch: DeepPartial<Settings>): void;
 }
@@ -46,13 +48,16 @@ const EXPLANATIONS: Record<string, string> = {
 };
 
 function explain(check: DoctorCheck): string {
+  if (check.id.startsWith('image-') && check.outdated) {
+    return 'Tests run in a prepared Docker image per language. Its Dockerfile or runner script changed since this image was built, so it has to be rebuilt before challenges in this language can run.';
+  }
   if (check.id.startsWith('image-')) {
     return 'Tests run in a prepared Docker image per language. This one has not been built yet, so challenges in this language cannot run.';
   }
   return EXPLANATIONS[check.id] ?? 'This check did not pass.';
 }
 
-/** Execution images that the doctor reported as missing, as runner profiles. */
+/** Execution images that the doctor reported as missing or out of date, as runner profiles. */
 export function missingImageProfiles(report: DoctorReport): RunnerProfile[] {
   const missing = new Set(report.checks.filter((c) => c.id.startsWith('image-') && c.status !== 'ok').map((c) => c.id.slice('image-'.length)));
   return (Object.keys(ADAPTERS) as RunnerProfile[]).filter((profile) => missing.has(ADAPTERS[profile].dockerContext));
@@ -97,8 +102,11 @@ async function setupImages(core: SetupCore, io: SetupIo, options: SetupOptions, 
     io.print('All execution images are built.');
     return true;
   }
-  const names = missing.map((p) => ADAPTERS[p].image).join(', ');
-  io.print(`Missing execution images: ${names}.`);
+  const outdated = new Set(report.checks.filter((c) => c.id.startsWith('image-') && c.outdated).map((c) => c.id.slice('image-'.length)));
+  const notBuilt = missing.filter((p) => !outdated.has(ADAPTERS[p].dockerContext));
+  const stale = missing.filter((p) => outdated.has(ADAPTERS[p].dockerContext));
+  if (notBuilt.length > 0) io.print(`Missing execution images: ${notBuilt.map((p) => core.imageFor(p)).join(', ')}.`);
+  if (stale.length > 0) io.print(`Out-of-date execution images (a Dockerfile or runner script changed): ${stale.map((p) => core.imageFor(p)).join(', ')}.`);
   io.print('Building them downloads base images once (about 1 GB in total) and takes a few minutes.');
   if (!(await yesNo(io, options, 'Build them now?', true))) {
     io.print('Skipped. Build them later with "repojudge images build".');
@@ -109,7 +117,7 @@ async function setupImages(core: SetupCore, io: SetupIo, options: SetupOptions, 
     await core.buildImages(missing, (profile) => {
       if (profile !== current) {
         current = profile;
-        io.print(`  building ${ADAPTERS[profile].image} ...`);
+        io.print(`  building ${core.imageFor(profile)} ...`);
       }
     });
     io.print('Execution images are ready.');

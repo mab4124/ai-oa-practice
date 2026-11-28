@@ -29,7 +29,7 @@ challenge, tests, AI model, submit).
 - [x] **Docker status in the status bar**: a warning item with "Retry" when Docker is not
       running, checked at activation and before a test run, so a failing run is not the
       first sign.
-- [ ] **Hash-based image tags**: derive each image tag from a hash of its Dockerfile and
+- [x] **Hash-based image tags**: derive each image tag from a hash of its Dockerfile and
       runner scripts instead of the manual `IMAGE_VERSION`, so stale images are detected
       and rebuilt. The doctor reports "images out of date".
 

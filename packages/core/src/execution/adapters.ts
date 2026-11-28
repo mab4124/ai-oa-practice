@@ -4,9 +4,6 @@ import type { RunnerProfile } from '../shared/types';
 import type { JUnitCase } from './junit';
 import type { PhaseResult, QualityCheck, TestCaseResult, TestStatus } from './results';
 
-/** Bump when a Dockerfile or runner script changes, so stale images are not reused. */
-export const IMAGE_VERSION = '1';
-
 export interface AdapterContext {
   /** Test files requested for this suite (workspace-relative, POSIX separators). */
   suiteFiles: string[];
@@ -20,7 +17,8 @@ export interface AdapterContext {
  */
 export interface RunnerAdapter {
   readonly profile: RunnerProfile;
-  readonly image: string;
+  /** Image name without a tag; the tag is the hash of the build context (see images.ts). */
+  readonly imageRepository: string;
   /** Sub-directory of the docker assets folder holding this image's build context. */
   readonly dockerContext: string;
   /** Phases whose failure means "the code does not compile / parse". */
@@ -154,7 +152,7 @@ function expandCtestCase(testcase: JUnitCase, file: string | undefined): TestCas
 
 export const cppAdapter: RunnerAdapter = {
   profile: 'cpp-cmake-ctest',
-  image: `repojudge/runner-cpp:${IMAGE_VERSION}`,
+  imageRepository: 'repojudge/runner-cpp',
   dockerContext: 'cpp',
   compilePhases: ['configure', 'build'],
   allowEmptyFileList: true,
@@ -196,7 +194,7 @@ export const cppAdapter: RunnerAdapter = {
 
 export const pythonAdapter: RunnerAdapter = {
   profile: 'python-pytest',
-  image: `repojudge/runner-python:${IMAGE_VERSION}`,
+  imageRepository: 'repojudge/runner-python',
   dockerContext: 'python',
   compilePhases: ['syntax'],
   allowEmptyFileList: false,
@@ -256,7 +254,7 @@ function trimNodeStack(details: string | undefined): string | undefined {
 
 export const nodeAdapter: RunnerAdapter = {
   profile: 'node-test',
-  image: `repojudge/runner-nodejs:${IMAGE_VERSION}`,
+  imageRepository: 'repojudge/runner-nodejs',
   dockerContext: 'nodejs',
   compilePhases: ['syntax'],
   allowEmptyFileList: false,

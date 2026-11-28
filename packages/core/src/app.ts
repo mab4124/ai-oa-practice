@@ -12,6 +12,7 @@ import { verifyChallenge, type ChallengeVerification } from './challenges/verify
 import { runDoctor, type DoctorReport } from './doctor';
 import { ADAPTERS, adapterFor } from './execution/adapters';
 import { DockerManager } from './execution/docker';
+import { ExecutionImages } from './execution/images';
 import { toCandidateView, type ExecutionResult } from './execution/results';
 import { TestRunner } from './execution/runner';
 import { removeStaleStages } from './evaluation/staging';
@@ -67,6 +68,7 @@ export class RepoJudge {
   readonly workspaces: WorkspaceManager;
   readonly sessions: SessionManager;
   readonly docker: DockerManager;
+  readonly images: ExecutionImages;
   readonly runner: TestRunner;
   readonly testRuns: TestRunStore;
   readonly submissions: SubmissionStore;
@@ -102,7 +104,8 @@ export class RepoJudge {
     this.workspaces = new WorkspaceManager(this.paths, this.git);
     this.sessions = new SessionManager(new SessionStore(this.db), this.workspaces, this.clock);
     this.docker = new DockerManager(this.current.execution.dockerPath, this.logger);
-    this.runner = new TestRunner(this.docker, this.logger);
+    this.images = new ExecutionImages(path.join(this.assetsDir, 'docker'));
+    this.runner = new TestRunner(this.docker, this.logger, this.images);
     this.testRuns = new TestRunStore(this.db);
     this.submissions = new SubmissionStore(this.db);
     this.aiEvents = new AiEventStore(this.db);
@@ -148,7 +151,7 @@ export class RepoJudge {
   // ---------------------------------------------------------------- diagnostics
 
   doctor(): Promise<DoctorReport> {
-    return runDoctor({ paths: this.paths, settings: this.current, db: this.db, catalog: this.catalog, git: this.git, docker: this.docker });
+    return runDoctor({ paths: this.paths, settings: this.current, db: this.db, catalog: this.catalog, git: this.git, docker: this.docker, images: this.images });
   }
 
   /** Remove containers and staging directories left over from a crashed host. */
@@ -162,7 +165,12 @@ export class RepoJudge {
   // -------------------------------------------------------------------- images
 
   dockerContextFor(profile: RunnerProfile): string {
-    return path.join(this.assetsDir, 'docker', adapterFor(profile).dockerContext);
+    return this.images.contextDir(profile);
+  }
+
+  /** The image a profile runs in, tagged with the hash of its Dockerfile and runner scripts. */
+  imageFor(profile: RunnerProfile): string {
+    return this.images.image(profile);
   }
 
   /** Build execution images from the bundled Dockerfiles. Needs network access once. */
@@ -173,9 +181,9 @@ export class RepoJudge {
     }
     const targets = profiles ?? (Object.keys(ADAPTERS) as RunnerProfile[]);
     for (const profile of targets) {
-      const adapter = adapterFor(profile);
-      this.logger.log('execution', `Building ${adapter.image} ...`);
-      await this.docker.buildImage(adapter.image, this.dockerContextFor(profile), (line) => onLine?.(profile, line));
+      const image = this.imageFor(profile);
+      this.logger.log('execution', `Building ${image} ...`);
+      await this.docker.buildImage(image, this.dockerContextFor(profile), (line) => onLine?.(profile, line));
     }
   }
 
