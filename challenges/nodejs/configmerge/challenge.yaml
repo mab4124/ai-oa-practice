@@ -1,0 +1,44 @@
+id: configmerge-layered-config
+title: "ConfigMerge: Fix Layered Configuration"
+language: nodejs
+difficulty: easy
+category: bug-fixing
+secondary_categories:
+  - repository-comprehension
+estimated_minutes: 30
+summary: >-
+  A layered configuration loader (defaults, JSON files, environment variables) leaks
+  values between loads, merges arrays by index and coerces environment strings wrongly.
+  Fix it.
+description: problem.md
+requirements:
+  - Merging never modifies its inputs, and the result shares no objects or arrays with them.
+  - Arrays from a later layer replace earlier arrays instead of being merged by index.
+  - Undefined values in a later layer are ignored; null replaces the earlier value.
+  - Unsafe keys such as __proto__ are ignored and can never pollute prototypes.
+  - Numbers from environment variables must be complete finite decimal numbers.
+  - Booleans accept true/false, 1/0, yes/no and on/off in any case and reject anything else.
+  - Lists are comma-separated, trimmed, and empty items are dropped.
+  - Loading the same schema twice gives independent results.
+starter_directory: starter/
+visible_tests_directory: starter/tests/
+evaluation_tests_directory: evaluation/
+reference_solution_directory: solution/
+protected_paths:
+  - tests/
+  - package.json
+runner:
+  profile: node-test
+  resources:
+    memory_mb: 512
+    cpu: 1
+    timeout_seconds: 20
+    case_timeout_seconds: 5
+scoring:
+  functional: 70
+  edge_cases: 15
+  code_quality: 15
+ai_policy:
+  mode: guided-tutor
+  allow_solution_code: false
+  allow_file_writes: false

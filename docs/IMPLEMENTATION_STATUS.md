@@ -92,6 +92,7 @@ Legend: ✅ verified · ⚠️ implemented, verified only partly (see note) · �
 | LogLens (Python) ⚠️ | 20 | 24 | 20 / 44 | 44 / 44, lint clean |
 | CacheBox (Python) | 16 | 27 | 19 / 43 | 43 / 43, lint clean |
 | EventHub (Python) | 17 | 21 | 11 / 38 | 38 / 38, lint clean |
+| ConfigMerge (Node.js) ⚠️ | 15 | 16 | 11 / 31 | 31 / 31 |
 | RateGuard (Node.js) | 20 | 23 | 12 / 43 | 43 / 43 |
 | JobQueue (Node.js) | 17 | 19 | 10 / 36 | 36 / 36 |
 
@@ -99,11 +100,16 @@ The original six: real multi-file repositories, visible tests, additional evalua
 reference solutions passing every test, and the time-limit probe stopped - all verified in
 Docker by `npm run verify:challenges`.
 
-⚠️ LogLens (added on Day 3 of the roadmap) has been checked without Docker only: its tests
-were run directly with pytest 7.4 on Python 3.11 against a copy of the starter (12 / 20
-visible and 20 / 44 tests in total pass) and against the starter with the solution overlay
-plus the evaluation tests (44 / 44 pass, `ruff check --select E9,F` clean). The Docker
-verification (`npm run verify:challenges`, including the time-limit probe) is still pending.
+⚠️ LogLens and ConfigMerge (added on Day 3 of the roadmap) have been checked without
+Docker only, by running their tests directly on a copy of the starter and on the starter
+with the solution overlay plus the evaluation tests, and by the structural checks of
+`repojudge challenges verify`. The Docker verification (`npm run verify:challenges`,
+including the time-limit probe) is still pending for both.
+
+- LogLens: pytest 7.4 on Python 3.11 - starter 12 / 20 visible and 20 / 44 in total;
+  solution 44 / 44, `ruff check --select E9,F` clean.
+- ConfigMerge: `node --test` on Node.js 22.23 - starter 8 / 15 visible and 11 / 31 in
+  total; solution 31 / 31.
 
 ### Assessment
 - ✅ Practice mode, timed mode, explicit AI policy that cannot change mid-session.

@@ -56,12 +56,13 @@ describe('challenge manifests', () => {
 describe('challenge catalog', () => {
   const catalog = new ChallengeCatalog([{ dir: path.join(REPO_ROOT, 'challenges'), source: 'builtin' }]);
 
-  it('discovers all seven built-in challenges without errors', () => {
+  it('discovers all eight built-in challenges without errors', () => {
     const ids = catalog.list().map((c) => c.id);
     expect(catalog.errors()).toEqual([]);
     expect(ids.sort()).toEqual(
       [
         'cachebox-cache-invalidation',
+        'configmerge-layered-config',
         'eventhub-reliable-delivery',
         'jobqueue-reliable-jobs',
         'loglens-log-aggregation',
@@ -73,7 +74,7 @@ describe('challenge catalog', () => {
   });
 
   it('has the expected challenges per language with evaluation tests and a solution', () => {
-    const expected = { cpp: 2, python: 3, nodejs: 2 } as const;
+    const expected = { cpp: 2, python: 3, nodejs: 3 } as const;
     for (const language of ['cpp', 'python', 'nodejs'] as const) {
       const challenges = catalog.list({ language });
       expect(challenges).toHaveLength(expected[language]);
@@ -87,7 +88,7 @@ describe('challenge catalog', () => {
 
   it('filters by difficulty and category, including secondary categories', () => {
     expect(catalog.list({ difficulty: 'hard' }).map((c) => c.id).sort()).toEqual(['eventhub-reliable-delivery', 'jobqueue-reliable-jobs', 'taskflow-concurrent-scheduler']);
-    expect(catalog.list({ difficulty: 'easy' }).map((c) => c.id).sort()).toEqual(['loglens-log-aggregation']);
+    expect(catalog.list({ difficulty: 'easy' }).map((c) => c.id).sort()).toEqual(['configmerge-layered-config', 'loglens-log-aggregation']);
     expect(catalog.list({ category: 'concurrency' }).map((c) => c.id).sort()).toEqual(['jobqueue-reliable-jobs', 'taskflow-concurrent-scheduler']);
   });
 

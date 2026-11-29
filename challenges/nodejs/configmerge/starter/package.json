@@ -1,0 +1,14 @@
+{
+  "name": "configmerge",
+  "version": "0.6.0",
+  "description": "Layered configuration loading for Node.js services: defaults, JSON files and environment variables.",
+  "private": true,
+  "type": "commonjs",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test tests/test_*.js"
+  }
+}
