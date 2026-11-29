@@ -12,7 +12,7 @@ Legend: ✅ verified · ⚠️ implemented, verified only partly (see note) · �
 | --- | --- |
 | 1. Project foundation (npm workspaces, TypeScript, lint, tests, doctor) | ✅ |
 | 2. VS Code interface (Activity Bar, views, commands, status bar, output channels) | ✅ |
-| 3. Challenge engine and the six challenges | ✅ |
+| 3. Challenge engine and the built-in challenges | ✅ |
 | 4. Execution engine (three images, runners, limits, cleanup, structured results) | ✅ |
 | 5. AI tutor (Ollama, indexer, retrieval, hints, validation, metrics) | ✅ |
 | 6. Evaluation (submission, deterministic scoring, reports, history) | ✅ |
@@ -89,13 +89,21 @@ Legend: ✅ verified · ⚠️ implemented, verified only partly (see note) · �
 | --- | --- | --- | --- | --- |
 | MiniGit (C++) | 17 | 20 | 11 / 37 | 37 / 37, no warnings |
 | TaskFlow (C++) | 16 | 21 | 9 / 37 | 37 / 37, no warnings |
+| LogLens (Python) ⚠️ | 20 | 24 | 20 / 44 | 44 / 44, lint clean |
 | CacheBox (Python) | 16 | 27 | 19 / 43 | 43 / 43, lint clean |
 | EventHub (Python) | 17 | 21 | 11 / 38 | 38 / 38, lint clean |
 | RateGuard (Node.js) | 20 | 23 | 12 / 43 | 43 / 43 |
 | JobQueue (Node.js) | 17 | 19 | 10 / 36 | 36 / 36 |
 
-All six: real multi-file repositories, visible tests, additional evaluation tests,
-reference solutions passing every test, and the time-limit probe stopped.
+The original six: real multi-file repositories, visible tests, additional evaluation tests,
+reference solutions passing every test, and the time-limit probe stopped - all verified in
+Docker by `npm run verify:challenges`.
+
+⚠️ LogLens (added on Day 3 of the roadmap) has been checked without Docker only: its tests
+were run directly with pytest 7.4 on Python 3.11 against a copy of the starter (12 / 20
+visible and 20 / 44 tests in total pass) and against the starter with the solution overlay
+plus the evaluation tests (44 / 44 pass, `ruff check --select E9,F` clean). The Docker
+verification (`npm run verify:challenges`, including the time-limit probe) is still pending.
 
 ### Assessment
 - ✅ Practice mode, timed mode, explicit AI policy that cannot change mid-session.

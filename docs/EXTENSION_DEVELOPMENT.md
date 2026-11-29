@@ -29,7 +29,7 @@ the packaged VSIX reads them from its `bundled/` folder.
 | `npm test` | Vitest: unit tests and Docker integration tests (skipped without Docker) |
 | `npm run test:unit` / `npm run test:docker` | one Vitest project |
 | `npm run test:extension` | build, then run the extension tests in a downloaded VS Code |
-| `npm run verify:challenges` | verify all six challenges end to end in Docker |
+| `npm run verify:challenges` | verify all built-in challenges end to end in Docker |
 | `npm run docker:build` | build the three execution images |
 | `npm run db:migrate` | create or upgrade the database |
 | `npm run doctor` | dependency diagnostics |

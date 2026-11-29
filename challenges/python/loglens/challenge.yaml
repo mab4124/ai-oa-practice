@@ -1,0 +1,43 @@
+id: loglens-log-aggregation
+title: "LogLens: Fix the Log Aggregator"
+language: python
+difficulty: easy
+category: bug-fixing
+secondary_categories:
+  - repository-comprehension
+estimated_minutes: 30
+summary: >-
+  A log parser and aggregator puts boundary entries in the wrong time window, mangles
+  multi-line stack traces and reports wrong latency percentiles. Fix it.
+description: problem.md
+requirements:
+  - Continuation lines are kept verbatim and joined to their entry with line breaks.
+  - Space- and tab-indented lines are both continuation lines.
+  - Blank lines are ignored and never end a multi-line entry.
+  - An entry exactly on a window boundary belongs to the window that starts there.
+  - Time ranges are half-open - the start is included and the end is excluded.
+  - Percentiles use the nearest-rank method on sorted values without changing the input.
+  - Invalid percentiles and window sizes raise ValueError.
+  - Window summaries report accurate counts, error rates and latency percentiles.
+starter_directory: starter/
+visible_tests_directory: starter/tests/
+evaluation_tests_directory: evaluation/
+reference_solution_directory: solution/
+protected_paths:
+  - tests/
+  - pyproject.toml
+runner:
+  profile: python-pytest
+  resources:
+    memory_mb: 512
+    cpu: 1
+    timeout_seconds: 20
+    case_timeout_seconds: 5
+scoring:
+  functional: 70
+  edge_cases: 15
+  code_quality: 15
+ai_policy:
+  mode: guided-tutor
+  allow_solution_code: false
+  allow_file_writes: false

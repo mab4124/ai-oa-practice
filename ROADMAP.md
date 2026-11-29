@@ -40,7 +40,7 @@ Each new challenge follows docs/CHALLENGE_AUTHORING.md: a real multi-file reposi
 reference solution that passes everything, and a starter that fails a meaningful part
 of the tests. Add it to the README challenge table and docs/IMPLEMENTATION_STATUS.md.
 
-- [ ] **LogLens** (Python, easy, Bug Fixing, ~30 min): a log-file parser and aggregator
+- [x] **LogLens** (Python, easy, Bug Fixing, ~30 min): a log-file parser and aggregator
       with off-by-one time windows, broken multi-line entries and wrong percentiles.
 - [ ] **ConfigMerge** (Node.js, easy, Bug Fixing, ~30 min): layered configuration loading
       (defaults, file, environment variables) with a deep merge that mutates its inputs,
