@@ -7,7 +7,7 @@ import type { AiSettings } from '../shared/settings';
 import type { ChallengeSummary, Session } from '../shared/types';
 import type { ChatMessage, OllamaClient } from './ollama';
 import { StreamGate, redactCode, regenerationInstruction, validateResponse, type PolicyConfig, type PolicyViolation } from './policy';
-import { HINT_LEVELS, buildMessages, extractReferences, type HintLevel, type PromptContext, type TutorRequestKind } from './prompts';
+import { HINT_LEVELS, buildMessages, extractReferences, hintLadder, type HintLevel, type HintStep, type PromptContext, type TutorRequestKind } from './prompts';
 import { ReadOnlyRepositoryTools } from './tools';
 
 export interface TutorRequest {
@@ -117,6 +117,11 @@ export class Tutor {
   nextHintLevel(): HintLevel | undefined {
     const highest = this.deps.events.highestHintLevel(this.deps.session.id);
     return highest >= 4 ? undefined : ((highest + 1) as HintLevel);
+  }
+
+  /** The four hint levels for this session: used, available (the next one) or locked. */
+  hintLadder(): HintStep[] {
+    return hintLadder(this.deps.events.highestHintLevel(this.deps.session.id));
   }
 
   private assertAllowed(request: TutorRequest): void {

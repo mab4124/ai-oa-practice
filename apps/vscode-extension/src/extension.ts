@@ -22,6 +22,8 @@ export interface RepoJudgeExtensionApi {
   /** Text of the Docker warning item; empty while Docker is available or not yet checked. */
   dockerStatusText(): string;
   challengeCount(): number;
+  /** The hint ladder the tutor view shows for the current session. */
+  tutorHintSteps(): { level: number; name: string; state: string }[];
   /** Id of the challenge shown in the details panel; undefined while the panel is closed. */
   challengeDetailsShown(): string | undefined;
   /** The quick pick items "Fix Setup Problems" would show for a doctor report. */
@@ -117,6 +119,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<RepoJu
     dockerStatusText: () => docker.text,
     challengeCount: () => host.core.catalog.list().length,
     challengeDetailsShown: () => details.shownChallengeId,
+    tutorHintSteps: () => tutor.hintSteps(),
     doctorFixItems: (report) =>
       doctorProblemItems(doctorProblems(report)).map((item) => ({
         label: item.label,

@@ -144,6 +144,14 @@ describe('RepoJudge extension', function () {
     assert.deepEqual(actions, ['open-docker-download', 'retry', 'build-images', 'retry', 'select-model', 'retry']);
   });
 
+  it('shows the hint ladder with the first level available and the rest locked', async function () {
+    api.setSession(practice);
+    const steps = api.tutorHintSteps();
+    assert.deepEqual(steps.map((s) => s.level), [1, 2, 3, 4]);
+    assert.deepEqual(steps.map((s) => s.state), ['available', 'locked', 'locked', 'locked']);
+    assert.equal(steps[0].name, 'Conceptual hint');
+  });
+
   it('keeps working when Ollama is unavailable', async function () {
     const status = await api.core.aiStatus();
     // Whether or not Ollama runs on this machine, the call must not throw.

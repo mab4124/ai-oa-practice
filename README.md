@@ -316,8 +316,10 @@ pushes anywhere (workspaces have no remote).
 
 ## Using the AI tutor
 
-- The **AI Tutor** view has buttons for *Explain repo*, *Hint*, *Debug failures* and
-  *Review changes*, plus a free-form question box. File references in answers are links.
+- The **AI Tutor** view has buttons for *Explain repo*, *Debug failures* and
+  *Review changes*, a free-form question box, and a **hint ladder**: one button per hint
+  level showing which levels are used (✓, can be asked again), available (the next one)
+  and locked (🔒, until the level below has been used). File references in answers are links.
 - In the editor, right-click → **RepoJudge AI Tutor** → *Explain Selected Code*,
   *Explain Current Function*, *Explain This Error*, *Review Current File* or
   *Ask for a Hint*.

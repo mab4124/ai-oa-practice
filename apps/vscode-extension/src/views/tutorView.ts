@@ -1,11 +1,11 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { HINT_LEVELS, errorMessage, isRepoJudgeError, type ChatMessage, type HintLevel, type TutorRequest, type TutorResponse } from '@repojudge/core';
+import { HINT_LEVELS, errorMessage, isRepoJudgeError, type ChatMessage, type HintLevel, type HintStep, type TutorRequest, type TutorResponse } from '@repojudge/core';
 import type { Host } from '../host';
 import { webviewHtml } from './webview';
 
 type ToWebview =
-  | { type: 'state'; enabled: boolean; reason?: string; model?: string; nextHint?: number; hintNames: Record<number, string>; session?: string }
+  | { type: 'state'; enabled: boolean; reason?: string; model?: string; hints: HintStep[]; session?: string }
   | { type: 'user'; text: string; label: string }
   | { type: 'start'; id: number }
   | { type: 'token'; id: number; text: string }
@@ -15,7 +15,8 @@ type ToWebview =
 type FromWebview =
   | { type: 'ready' }
   | { type: 'ask'; text: string }
-  | { type: 'action'; action: 'explain' | 'hint' | 'review' | 'debug' }
+  | { type: 'action'; action: 'explain' | 'review' | 'debug' }
+  | { type: 'hint'; level: number }
   | { type: 'open'; path: string; line?: number }
   | { type: 'cancel' }
   | { type: 'clear' }
@@ -50,10 +51,11 @@ export class TutorViewProvider implements vscode.WebviewViewProvider {
       body: `<div id="status" class="status"></div>
 <div id="actions" class="actions">
   <button data-action="explain" title="Explain how this repository works">Explain repo</button>
-  <button data-action="hint" id="hint-button" title="Progressive hints: each level must be requested explicitly">Hint</button>
   <button data-action="debug" title="Explain the latest failing tests">Debug failures</button>
   <button data-action="review" title="Review your changes against the starter">Review changes</button>
 </div>
+<div class="hint-ladder-label muted">Hints - each level unlocks the next:</div>
+<div id="hints" class="hint-ladder" role="group" aria-label="Hint levels"></div>
 <div id="log" class="log" aria-live="polite"></div>
 <form id="ask" class="ask">
   <textarea id="input" rows="3" placeholder="Ask about this repository... (Ctrl+Enter to send)"></textarea>
@@ -90,16 +92,18 @@ export class TutorViewProvider implements vscode.WebviewViewProvider {
     } else if (!settings.model) {
       reason = 'No model selected.';
     }
-    let nextHint: number | undefined;
-    if (session && enabled) {
-      try {
-        nextHint = this.host.core.tutorFor(session.id).nextHintLevel();
-      } catch {
-        nextHint = undefined;
-      }
+    this.post({ type: 'state', enabled, reason, model: settings.model || undefined, hints: enabled ? this.hintSteps() : [], session: session?.challengeTitle });
+  }
+
+  /** The hint ladder of the current session; empty without a session the tutor can serve. */
+  hintSteps(): HintStep[] {
+    const session = this.host.currentSession;
+    if (!session) return [];
+    try {
+      return this.host.core.tutorFor(session.id).hintLadder();
+    } catch {
+      return [];
     }
-    const hintNames = Object.fromEntries(Object.entries(HINT_LEVELS).map(([level, h]) => [Number(level), h.name]));
-    this.post({ type: 'state', enabled, reason, model: settings.model || undefined, nextHint, hintNames, session: session?.challengeTitle });
   }
 
   private async onMessage(message: FromWebview): Promise<void> {
@@ -115,7 +119,9 @@ export class TutorViewProvider implements vscode.WebviewViewProvider {
         if (message.action === 'explain') await this.ask({ kind: 'repository-explanation' }, 'Explain how this repository works.');
         if (message.action === 'review') await this.ask({ kind: 'code-review' }, 'Review my changes.');
         if (message.action === 'debug') await this.ask({ kind: 'debugging', question: 'Help me understand why the visible tests fail and how to investigate.' }, 'Help me debug the failing tests.');
-        if (message.action === 'hint') await this.requestHint();
+        return;
+      case 'hint':
+        if (message.level in HINT_LEVELS) await this.requestHint(message.level as HintLevel);
         return;
       case 'open': {
         const session = this.host.currentSession;
@@ -142,22 +148,38 @@ export class TutorViewProvider implements vscode.WebviewViewProvider {
     }
   }
 
-  async requestHint(): Promise<void> {
+  /**
+   * Ask for a hint. Without a level (editor command) the next unlocked level is used; a
+   * level from the ladder may be the next one or one already used, never a locked one.
+   */
+  async requestHint(requested?: HintLevel): Promise<void> {
     const session = this.host.currentSession;
     if (!session) return;
     let level: HintLevel | undefined;
+    let again = false;
     try {
-      level = this.host.core.tutorFor(session.id).nextHintLevel();
+      const tutor = this.host.core.tutorFor(session.id);
+      if (requested === undefined) {
+        level = tutor.nextHintLevel();
+      } else {
+        const step = tutor.hintLadder().find((s) => s.level === requested);
+        if (!step || step.state === 'locked') {
+          void vscode.window.showInformationMessage(`Hint level ${requested} is locked. Ask for level ${tutor.nextHintLevel() ?? 4} first.`);
+          return;
+        }
+        level = requested;
+        again = step.state === 'used';
+      }
     } catch (error) {
       this.host.showError('AI tutor', error);
       return;
     }
     if (!level) {
-      void vscode.window.showInformationMessage('All four hint levels have been used for this session.');
+      void vscode.window.showInformationMessage('All four hint levels have been used for this session. Pick a level in the tutor view to ask one again.');
       return;
     }
     const choice = await vscode.window.showInformationMessage(
-      `Request hint level ${level}: ${HINT_LEVELS[level].name}?`,
+      `${again ? 'Ask again for' : 'Request'} hint level ${level}: ${HINT_LEVELS[level].name}?`,
       { modal: true, detail: `${HINT_LEVELS[level].instruction}\n\nHints are recorded in your session report.` },
       'Request Hint',
     );

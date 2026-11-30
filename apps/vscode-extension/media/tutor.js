@@ -7,17 +7,41 @@
   const form = document.getElementById('ask');
   const send = document.getElementById('send');
   const cancel = document.getElementById('cancel');
-  const hintButton = document.getElementById('hint-button');
+  const hints = document.getElementById('hints');
   const buttons = Array.from(document.querySelectorAll('[data-action]'));
   const streaming = new Map();
   let enabled = false;
+  let steps = [];
+  let busy = false;
 
-  function setBusy(busy) {
+  const STATE_TEXT = { used: 'used - ask again', available: 'available', locked: 'locked' };
+
+  // One button per hint level. Locked levels stay disabled until the level below is used.
+  function renderHints() {
+    hints.innerHTML = '';
+    steps.forEach(function (step) {
+      const button = document.createElement('button');
+      button.className = 'hint-step ' + step.state;
+      button.setAttribute('data-level', String(step.level));
+      button.setAttribute('data-state', step.state);
+      button.textContent = (step.state === 'used' ? '✓ ' : step.state === 'locked' ? '🔒 ' : '') + step.level + ' · ' + step.name;
+      button.title = 'Hint level ' + step.level + ': ' + step.name + ' (' + STATE_TEXT[step.state] + ')';
+      button.setAttribute('aria-label', button.title);
+      button.disabled = busy || !enabled || step.state === 'locked';
+      hints.appendChild(button);
+    });
+    hints.hidden = steps.length === 0;
+    hints.previousElementSibling.hidden = steps.length === 0;
+  }
+
+  function setBusy(value) {
+    busy = value;
     send.disabled = busy || !enabled;
     cancel.hidden = !busy;
     buttons.forEach(function (b) {
       b.disabled = busy || !enabled;
     });
+    renderHints();
   }
 
   function add(kind, html) {
@@ -44,14 +68,8 @@
       if (select) select.addEventListener('click', function () { vscode.postMessage({ type: 'selectModel' }); });
       const setup = document.getElementById('setup');
       if (setup) setup.addEventListener('click', function () { vscode.postMessage({ type: 'setup' }); });
-      if (m.nextHint) {
-        hintButton.textContent = 'Hint ' + m.nextHint + '/4';
-        hintButton.title = 'Next: ' + m.hintNames[m.nextHint];
-      } else {
-        hintButton.textContent = 'Hints used';
-      }
-      setBusy(false);
-      if (!m.nextHint) hintButton.disabled = true;
+      steps = m.hints || [];
+      setBusy(streaming.size > 0);
     } else if (m.type === 'user') {
       add('user', md.escapeHtml(m.label));
     } else if (m.type === 'start') {
@@ -103,6 +121,11 @@
     button.addEventListener('click', function () {
       vscode.postMessage({ type: 'action', action: button.getAttribute('data-action') });
     });
+  });
+  hints.addEventListener('click', function (event) {
+    const button = event.target.closest('button[data-level]');
+    if (!button || button.disabled) return;
+    vscode.postMessage({ type: 'hint', level: Number(button.getAttribute('data-level')) });
   });
   cancel.addEventListener('click', function () { vscode.postMessage({ type: 'cancel' }); });
   document.getElementById('clear').addEventListener('click', function () {

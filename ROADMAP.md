@@ -52,7 +52,7 @@ of the tests. Add it to the README challenge table and docs/IMPLEMENTATION_STATU
       (language, difficulty, time, category, skills, file count, past best score) with
       Start Practice and Start Timed buttons, and the problem statement below. CSP with
       nonces, no inline styles.
-- [ ] **Hint ladder** in the tutor view: four buttons for hint levels 1-4 showing which are
+- [x] **Hint ladder** in the tutor view: four buttons for hint levels 1-4 showing which are
       used, available and locked, instead of typing a level.
 - [ ] **Timer warnings**: notifications at 10 and 5 minutes left in timed assessments.
 

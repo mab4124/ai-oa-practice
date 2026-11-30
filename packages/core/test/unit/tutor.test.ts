@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { OllamaClient, RepoJudge, RepoJudgeError, resolveEndpoint } from '../../src/index';
+import { OllamaClient, RepoJudge, RepoJudgeError, hintLadder, resolveEndpoint } from '../../src/index';
 import { cleanupTempDirs, makeChallengeBundle, tempDir } from '../helpers';
 
 afterAll(cleanupTempDirs);
@@ -134,7 +134,25 @@ describe('tutor orchestration', () => {
     expect(tutor.nextHintLevel()).toBe(2);
     await tutor.ask({ kind: 'hint', hintLevel: 2 });
     expect(core.aiEvents.summary(session.id)).toMatchObject({ hintsRequested: 2, highestHintLevel: 2 });
+    expect(tutor.hintLadder().map((s) => s.state)).toEqual(['used', 'used', 'available', 'locked']);
+    // A used level can be asked again without unlocking anything new.
+    await tutor.ask({ kind: 'hint', hintLevel: 1 });
+    expect(tutor.nextHintLevel()).toBe(3);
     core.close();
+  });
+
+  it('describes the hint ladder as used, available and locked levels', () => {
+    expect(hintLadder(0)).toEqual([
+      { level: 1, name: 'Conceptual hint', state: 'available' },
+      { level: 2, name: 'Navigation hint', state: 'locked' },
+      { level: 3, name: 'Debugging hint', state: 'locked' },
+      { level: 4, name: 'Implementation guidance', state: 'locked' },
+    ]);
+    expect(hintLadder(3).map((s) => s.state)).toEqual(['used', 'used', 'used', 'available']);
+    expect(hintLadder(4).map((s) => s.state)).toEqual(['used', 'used', 'used', 'used']);
+    // Out-of-range input is clamped rather than producing a broken ladder.
+    expect(hintLadder(-2).map((s) => s.state)).toEqual(hintLadder(0).map((s) => s.state));
+    expect(hintLadder(9).map((s) => s.state)).toEqual(hintLadder(4).map((s) => s.state));
   });
 
   it('refuses to help in an unaided assessment session', async () => {

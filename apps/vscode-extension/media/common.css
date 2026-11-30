@@ -45,6 +45,12 @@ pre code { background: none; padding: 0; }
 .status { margin: 8px 0; color: var(--vscode-descriptionForeground); }
 .status .warn { color: var(--vscode-editorWarning-foreground); }
 .actions { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.hint-ladder-label { font-size: 0.9em; margin-bottom: 3px; }
+.hint-ladder { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px; margin-bottom: 8px; }
+.hint-step { text-align: left; }
+.hint-step.used { color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); }
+.hint-step.used:hover { background: var(--vscode-button-secondaryHoverBackground); }
+.hint-step.locked { color: var(--vscode-disabledForeground); background: transparent; border-color: var(--vscode-panel-border); }
 .log { display: flex; flex-direction: column; gap: 8px; }
 .message { padding: 6px 8px; border-radius: 4px; line-height: 1.45; overflow-wrap: anywhere; }
 .message.user { background: var(--vscode-editor-inactiveSelectionBackground); }

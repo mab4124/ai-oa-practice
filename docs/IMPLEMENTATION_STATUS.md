@@ -71,6 +71,13 @@ Legend: ✅ verified · ⚠️ implemented, verified only partly (see note) · �
 - ✅ AI receives actual repository files with line numbers - unit test asserts the prompt contains real source and paths.
 - ✅ File and line references extracted and clickable.
 - ✅ Progressive hints, one level at a time - unit test.
+- ⚠️ Hint ladder in the tutor view: four buttons for levels 1-4 marked used (can be asked
+  again), available (the next level) or locked (disabled), replacing the single Hint button;
+  a locked level is also refused by the extension before reaching the core check. The ladder
+  states come from the core (`hintLadder`, 2 unit tests in `tutor.test.ts`); the webview
+  script was smoke-tested in headless Chromium. A new extension test checks the ladder of a
+  fresh practice session, but the extension suite could not be run here (VS Code download
+  blocked).
 - ✅ Debugging assistance uses real visible test output.
 - ✅ AI cannot modify files through RepoJudge tools - unit test asserts only read-only tools exist.
 - ✅ AI cannot access reference solutions through retrieval - unit tests (workspace contents, index, prompt).

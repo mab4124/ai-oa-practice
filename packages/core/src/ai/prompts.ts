@@ -36,6 +36,25 @@ export const HINT_LEVELS = {
 } as const;
 export type HintLevel = keyof typeof HINT_LEVELS;
 
+/** used: already given (may be asked again) · available: the next level · locked: not yet unlocked. */
+export type HintStepState = 'used' | 'available' | 'locked';
+
+export interface HintStep {
+  level: HintLevel;
+  name: string;
+  state: HintStepState;
+}
+
+/** The four hint levels and their state, given the highest level used so far (0 for none). */
+export function hintLadder(highestUsed: number): HintStep[] {
+  const highest = Math.max(0, Math.min(4, Math.trunc(highestUsed)));
+  return ([1, 2, 3, 4] as const).map((level) => ({
+    level,
+    name: HINT_LEVELS[level].name,
+    state: level <= highest ? 'used' : level === highest + 1 ? 'available' : 'locked',
+  }));
+}
+
 const BASE_RULES = `You are the RepoJudge tutor, a guide for a student practising a repository-based software engineering assessment.
 
 Your job is to help the student understand and solve the problem themselves.
