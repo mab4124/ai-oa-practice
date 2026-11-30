@@ -21,6 +21,11 @@ requirements:
   - A failing handler never blocks other events or corrupts broker state.
   - Unacknowledged deliveries time out and are retried when ack_timeout is set.
   - Group statistics are accurate and always add up to the log length.
+skills:
+  - Delivery guarantees
+  - Retries with backoff
+  - Dead-letter queues
+  - Idempotency
 starter_directory: starter/
 visible_tests_directory: starter/tests/
 evaluation_tests_directory: evaluation/

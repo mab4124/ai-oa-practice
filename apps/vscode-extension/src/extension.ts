@@ -6,6 +6,7 @@ import { DockerStatusBar } from './dockerStatusBar';
 import { Host } from './host';
 import { SessionStatusBar } from './statusBar';
 import { RepoJudgeTesting } from './testing';
+import { ChallengeDetailsPanel } from './views/challengeDetails';
 import { ChallengeTreeProvider } from './views/challengeTree';
 import { HistoryTreeProvider } from './views/historyTree';
 import { ResultsViewProvider } from './views/resultsView';
@@ -21,6 +22,8 @@ export interface RepoJudgeExtensionApi {
   /** Text of the Docker warning item; empty while Docker is available or not yet checked. */
   dockerStatusText(): string;
   challengeCount(): number;
+  /** Id of the challenge shown in the details panel; undefined while the panel is closed. */
+  challengeDetailsShown(): string | undefined;
   /** The quick pick items "Fix Setup Problems" would show for a doctor report. */
   doctorFixItems(report: DoctorReport): { label: string; separator: boolean; action?: string }[];
 }
@@ -59,7 +62,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<RepoJu
   context.subscriptions.push(docker);
   void docker.check();
 
-  const { runTests, submit } = registerCommands(context, { host, challenges, tutor, docker, refreshViews });
+  const details = new ChallengeDetailsPanel(host);
+  context.subscriptions.push(details);
+
+  const { runTests, submit } = registerCommands(context, { host, challenges, tutor, docker, details, refreshViews });
 
   const testing = new RepoJudgeTesting(host, (files, token) => runTests(files, token));
   context.subscriptions.push(testing);
@@ -110,6 +116,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<RepoJu
     statusBarText: () => statusBar.text,
     dockerStatusText: () => docker.text,
     challengeCount: () => host.core.catalog.list().length,
+    challengeDetailsShown: () => details.shownChallengeId,
     doctorFixItems: (report) =>
       doctorProblemItems(doctorProblems(report)).map((item) => ({
         label: item.label,

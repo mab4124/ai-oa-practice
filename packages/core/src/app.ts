@@ -8,6 +8,7 @@ import type { AssessmentReport } from './evaluation/report';
 import { submitSession, type SubmitOptions } from './evaluation/submission';
 import { RepositoryIndex } from './indexer/repositoryIndex';
 import { ChallengeCatalog } from './challenges/catalog';
+import { challengeDetails, type ChallengeDetails } from './challenges/details';
 import { verifyChallenge, type ChallengeVerification } from './challenges/verify';
 import { runDoctor, type DoctorReport } from './doctor';
 import { ADAPTERS, adapterFor } from './execution/adapters';
@@ -194,6 +195,12 @@ export class RepoJudge {
     const session = await this.sessions.start(challenge, options);
     this.logger.log('main', `Started ${session.type} session ${session.id} for ${challenge.id} (AI ${session.aiEnabled ? 'enabled' : 'disabled'}).`);
     return session;
+  }
+
+  /** The model of the challenge details page: metadata, file count, best past score, problem statement. */
+  challengeDetails(challengeId: string): ChallengeDetails {
+    const challenge = this.catalog.get(challengeId);
+    return challengeDetails(challenge, this.sessions.list({ challengeId, limit: 10_000 }));
   }
 
   /** The challenge a session belongs to, or undefined if its bundle is gone. */

@@ -79,8 +79,11 @@ assessment report tab.
 **VS Code integration**
 - Activity Bar container with five views: Challenges (filter by language, difficulty,
   category), Current Session, AI Tutor, Assessment Results and Practice History.
-- Context actions on challenges: Open Challenge, Start Practice, Start Timed Assessment,
-  View Requirements, Reset Workspace.
+- A challenge details page when a challenge is clicked: language, difficulty, time,
+  categories, skills, number of files and your best past score, with **Start Practice** and
+  **Start Timed** buttons and the problem statement below.
+- Context actions on challenges: Show Challenge Details, Open Challenge, Start Practice,
+  Start Timed Assessment, View Requirements, Reset Workspace.
 - Status bar with the challenge, the countdown or elapsed time and the last test result.
 - A Docker warning in the status bar while Docker is not running ("Docker not running ·
   Retry"), checked at start-up, before every test run and every 30 seconds until it works.
@@ -299,7 +302,8 @@ setting, the `REPOJUDGE_HOME` environment variable or `--data-dir` on the CLI.
 
 1. Click the RepoJudge icon in the Activity Bar.
 2. Hover a challenge and click **Start Practice** (▷) or **Start Timed Assessment** (⌚),
-   or right-click for more actions. Clicking a challenge shows its problem statement.
+   or right-click for more actions. Clicking a challenge opens its details page with the
+   problem statement and Start Practice / Start Timed buttons.
 3. Choose whether to open the workspace in this window or a new one.
 4. Work as usual. Use **Run Tests** (Session view toolbar, Command Palette or the Test
    Explorer), and **Show My Changes** to diff against the starter.

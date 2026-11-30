@@ -70,3 +70,19 @@ td, th { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--vsco
 th { color: var(--vscode-descriptionForeground); font-weight: normal; }
 .bar { height: 6px; background: var(--vscode-editor-inactiveSelectionBackground); border-radius: 3px; overflow: hidden; }
 .bar > span { display: block; height: 100%; background: var(--vscode-testing-iconPassed); }
+
+/* Challenge details */
+.details { max-width: 860px; }
+.details .card { border: 1px solid var(--vscode-panel-border); border-radius: 4px; padding: 4px 14px 12px; margin-top: 10px; }
+.details .card h2 { margin: 10px 0 4px; font-size: 1.3em; }
+.details .badge { background: var(--vscode-badge-background); color: var(--vscode-badge-foreground); }
+.details .facts { width: auto; margin: 8px 0; }
+.details .facts th { padding-right: 18px; }
+.difficulty { text-transform: capitalize; }
+.difficulty.easy { color: var(--vscode-testing-iconPassed); }
+.difficulty.medium { color: var(--vscode-editorWarning-foreground); }
+.difficulty.hard { color: var(--vscode-errorForeground); }
+.skills { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
+.chip { padding: 1px 8px; border-radius: 10px; font-size: 0.9em; background: var(--vscode-editor-inactiveSelectionBackground); }
+.start-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.problem { line-height: 1.5; margin-top: 14px; }

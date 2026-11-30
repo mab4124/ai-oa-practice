@@ -20,6 +20,11 @@ requirements:
   - Booleans accept true/false, 1/0, yes/no and on/off in any case and reject anything else.
   - Lists are comma-separated, trimmed, and empty items are dropped.
   - Loading the same schema twice gives independent results.
+skills:
+  - Deep merge without mutation
+  - Array semantics
+  - Type coercion
+  - Environment variables
 starter_directory: starter/
 visible_tests_directory: starter/tests/
 evaluation_tests_directory: evaluation/

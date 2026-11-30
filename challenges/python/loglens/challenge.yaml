@@ -19,6 +19,11 @@ requirements:
   - Percentiles use the nearest-rank method on sorted values without changing the input.
   - Invalid percentiles and window sizes raise ValueError.
   - Window summaries report accurate counts, error rates and latency percentiles.
+skills:
+  - Parsing
+  - Time windows
+  - Percentiles
+  - Boundary conditions
 starter_directory: starter/
 visible_tests_directory: starter/tests/
 evaluation_tests_directory: evaluation/

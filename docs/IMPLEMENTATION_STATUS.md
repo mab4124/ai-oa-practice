@@ -46,6 +46,13 @@ Legend: ✅ verified · ⚠️ implemented, verified only partly (see note) · �
   failing), when the item is clicked (**RepoJudge: Check Docker**) and every 30 s while it is
   down. The cause detection is covered by 2 core unit tests with a missing and a fake
   `docker` command; the new extension test could not be run here (VS Code download blocked).
+- ⚠️ Challenge details page: clicking a challenge opens a webview card (language, difficulty,
+  time, categories, skills from the new optional `skills` manifest field, starter file count,
+  best past score and number of submitted attempts) with Start Practice and Start Timed
+  buttons and the escaped problem statement below; CSP with nonces, no inline styles. The
+  page model is covered by 5 core unit tests (`challenge-details.test.ts`); a new extension
+  test opens the page for two challenges and closes it, but the extension suite could not be
+  run in the cloud environment (VS Code download blocked).
 - ✅ Get Started walkthrough (six steps that complete as their commands run) - extension test
   checks every step has content and links only to contributed commands, and opens it.
 

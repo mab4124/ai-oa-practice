@@ -55,6 +55,23 @@ describe('RepoJudge extension', function () {
     for (const id of views) await vscode.commands.executeCommand(`${id}.focus`);
   });
 
+  it('shows a challenge details page with metadata and the problem statement', async function () {
+    const details = await vscode.commands.executeCommand('repojudge.showChallengeDetails', 'cachebox-cache-invalidation');
+    assert.ok(details, 'the details model was returned');
+    assert.equal(details.id, 'cachebox-cache-invalidation');
+    assert.equal(details.difficulty, 'medium');
+    assert.ok(details.fileCount > 0);
+    assert.ok(details.skills.length > 0);
+    assert.match(details.problem, /CacheBox/);
+    assert.equal(api.challengeDetailsShown(), 'cachebox-cache-invalidation');
+    // The same panel is reused for the next challenge.
+    await vscode.commands.executeCommand('repojudge.showChallengeDetails', 'rateguard-rate-limiting');
+    assert.equal(api.challengeDetailsShown(), 'rateguard-rate-limiting');
+    await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.equal(api.challengeDetailsShown(), undefined);
+  });
+
   it('creates a practice session with an isolated workspace', async function () {
     practice = await vscode.commands.executeCommand('repojudge.startPractice', 'cachebox-cache-invalidation', { open: false });
     assert.ok(practice, 'a session was returned');

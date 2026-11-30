@@ -92,6 +92,8 @@ export interface Challenge {
   estimatedMinutes: number;
   summary: string;
   requirements: string[];
+  /** Short skill tags shown on the challenge details page (may be empty). */
+  skills: string[];
   source: ChallengeSource;
   /** Imported repositories run third-party code; the UI must confirm before the first run. */
   requiresTrustConfirmation: boolean;

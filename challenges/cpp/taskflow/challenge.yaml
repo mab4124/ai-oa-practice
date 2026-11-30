@@ -21,6 +21,11 @@ requirements:
   - Submissions to a full queue are rejected with QueueFull.
   - Shutdown drains accepted jobs and rejects later submissions.
   - No accepted job is silently lost.
+skills:
+  - Threads and mutexes
+  - Condition variables
+  - Priority queues
+  - Graceful shutdown
 starter_directory: starter/
 visible_tests_directory: starter/tests/
 evaluation_tests_directory: evaluation/

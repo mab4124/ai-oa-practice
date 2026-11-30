@@ -8,6 +8,7 @@ export * from './persistence/database';
 export * from './persistence/stores';
 export * from './challenges/manifest';
 export * from './challenges/catalog';
+export * from './challenges/details';
 export * from './workspace/git';
 export * from './workspace/workspaceManager';
 export * from './sessions/sessionManager';

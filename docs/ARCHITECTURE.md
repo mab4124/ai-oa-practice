@@ -31,7 +31,7 @@ TypeScript source, so it has no separate build output.
 | --- | --- |
 | `shared/` | domain types, `RepoJudgeError`, path safety (`resolveInside`, `copyTree`), shell-free process spawning, settings schema, logger interface |
 | `persistence/` | SQLite access and migrations (`database.ts`); stores for sessions, test runs, submissions, AI events and key/value settings (`stores.ts`) |
-| `challenges/` | manifest schema (`manifest.ts`), discovery (`catalog.ts`), repository import (`importer.ts`), end-to-end verification (`verify.ts`) |
+| `challenges/` | manifest schema (`manifest.ts`), discovery (`catalog.ts`), details page model (`details.ts`), repository import (`importer.ts`), end-to-end verification (`verify.ts`) |
 | `workspace/` | Git wrapper (`git.ts`) and `WorkspaceManager`: copy the starter, record `refs/repojudge/starter`, changed files, diffs, reset |
 | `sessions/` | `SessionManager`, wall-clock timers (`computeTimer`) |
 | `execution/` | `DockerManager` (the only Docker caller), language `adapters.ts`, hash-tagged `images.ts`, JUnit parsing, `TestRunner`, structured `results.ts` |
@@ -96,10 +96,11 @@ those tools → Ollama `/api/chat` → `validateResponse` → regenerate or reda
 | `statusBar.ts` | status bar item and timer expiry |
 | `dockerStatusBar.ts` | Docker warning item, shown only while Docker is unavailable |
 | `doctorFixes.ts` | fix buttons for doctor problems (notification and quick pick) |
-| `views/*.ts` | tree views (challenges, session, history) and webviews (tutor, results) |
+| `views/*.ts` | tree views (challenges, session, history) and webviews (tutor, results, challenge details) |
 | `media/` | webview scripts and styles (escaped Markdown rendering, strict CSP) |
 
-Webviews are used only for the tutor conversation and the assessment report; everything
+Webviews are used only for the tutor conversation, the assessment report and the challenge
+details card; everything
 else is a native tree view, command, status bar item, Test Explorer item or diff editor.
 
 ## Extending

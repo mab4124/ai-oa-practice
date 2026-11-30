@@ -76,7 +76,7 @@ export class ChallengeTreeProvider implements vscode.TreeDataProvider<Node> {
     tooltip.appendText(c.summary);
     item.tooltip = tooltip;
     item.iconPath = new vscode.ThemeIcon(DIFFICULTY_ICON[c.difficulty]);
-    item.command = { command: 'repojudge.viewRequirements', title: 'View Requirements', arguments: [node] };
+    item.command = { command: 'repojudge.showChallengeDetails', title: 'Show Challenge Details', arguments: [node] };
     return item;
   }
 }

@@ -48,7 +48,7 @@ of the tests. Add it to the README challenge table and docs/IMPLEMENTATION_STATU
 
 ## Day 4 - A more interactive extension
 
-- [ ] **Challenge details page**: a webview card shown when a challenge is clicked
+- [x] **Challenge details page**: a webview card shown when a challenge is clicked
       (language, difficulty, time, category, skills, file count, past best score) with
       Start Practice and Start Timed buttons, and the problem statement below. CSP with
       nonces, no inline styles.

@@ -17,6 +17,7 @@ import {
 import { notifyDoctorProblems, pickDoctorProblem, runDoctorFix } from './doctorFixes';
 import type { DockerStatusBar } from './dockerStatusBar';
 import type { Host } from './host';
+import type { ChallengeDetailsPanel } from './views/challengeDetails';
 import { ChallengeTreeProvider, pickChallenge, promptFilter } from './views/challengeTree';
 import { openReportPanel } from './views/resultsView';
 import type { TutorViewProvider } from './views/tutorView';
@@ -37,6 +38,7 @@ interface Deps {
   challenges: ChallengeTreeProvider;
   tutor: TutorViewProvider;
   docker: DockerStatusBar;
+  details: ChallengeDetailsPanel;
   refreshViews: () => void;
 }
 
@@ -161,6 +163,11 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Deps): 
   register('repojudge.openChallenge', (arg) => startSession(arg, 'practice'));
   register('repojudge.startPractice', (arg, options) => startSession(arg, 'practice', (options as { open?: boolean }) ?? {}));
   register('repojudge.startTimed', (arg, options) => startSession(arg, 'timed', (options as { open?: boolean; minutes?: number; aiEnabled?: boolean }) ?? {}));
+
+  register('repojudge.showChallengeDetails', async (arg) => {
+    const challenge = await pickChallenge(host, arg);
+    return challenge ? deps.details.show(challenge.id) : undefined;
+  });
 
   register('repojudge.viewRequirements', async (arg) => {
     const challenge = await pickChallenge(host, arg);

@@ -21,6 +21,11 @@ requirements:
   - Requests without a client identifier are handled safely and never share a bucket.
   - Invalid configuration is rejected when the limiter is created.
   - Behaviour remains correct under repeated requests.
+skills:
+  - Sliding windows
+  - HTTP middleware
+  - Per-client state
+  - Response headers
 starter_directory: starter/
 visible_tests_directory: starter/tests/
 evaluation_tests_directory: evaluation/

@@ -34,6 +34,7 @@ summary: One or two sentences shown in the challenge list.
 description: problem.md
 requirements:                          # shown in the session view and given to the tutor
   - Expired entries are never returned.
+skills: [TTL expiry, LRU eviction]    # optional, up to 8 short tags for the details page
 starter_directory: starter/
 visible_tests_directory: starter/tests/   # must be inside starter_directory
 evaluation_tests_directory: evaluation/   # must be outside starter_directory
