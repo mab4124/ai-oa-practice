@@ -62,6 +62,38 @@ export function computeTimer(session: Session, now: Date): TimerState {
   };
 }
 
+/** Seconds left at which a timed assessment warns the candidate, largest first. */
+export const TIMER_WARNING_SECONDS = [600, 300] as const;
+
+export interface TimerWarning {
+  /** The threshold that was crossed (seconds). */
+  threshold: number;
+  /** Whole minutes left, rounded up, for the message. */
+  minutesLeft: number;
+  message: string;
+}
+
+/**
+ * Decide whether a timed session should warn now. `shown` holds the thresholds already
+ * warned about; the result's `shown` is the updated list to store. When several thresholds
+ * were crossed at once (for example after VS Code was closed), only the most urgent one is
+ * shown. A threshold at or above the session's full duration never fires, so a 5-minute
+ * assessment does not start with a "5 minutes left" warning.
+ */
+export function timerWarning(session: Session, timer: TimerState, shown: readonly number[]): { warning?: TimerWarning; shown: number[] } {
+  const next = [...shown];
+  if (session.status !== 'active' || !timer.timed || timer.remainingSeconds === undefined || session.durationSeconds === undefined) return { shown: next };
+  const remaining = timer.remainingSeconds;
+  if (remaining <= 0) return { shown: next };
+  const crossed = TIMER_WARNING_SECONDS.filter((t) => t < session.durationSeconds! && remaining <= t && !next.includes(t));
+  if (crossed.length === 0) return { shown: next };
+  next.push(...crossed);
+  const threshold = Math.min(...crossed);
+  const minutesLeft = Math.max(1, Math.ceil(remaining / 60));
+  const message = `${minutesLeft} minute${minutesLeft === 1 ? '' : 's'} left in this timed assessment. Run the tests and make sure your work is saved before time runs out.`;
+  return { warning: { threshold, minutesLeft, message }, shown: next };
+}
+
 export class SessionManager {
   constructor(
     private readonly store: SessionStore,

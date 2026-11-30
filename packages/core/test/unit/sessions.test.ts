@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { RepoJudge, STARTER_REF, computeTimer, formatDuration, isPathInside, resolveInside } from '../../src/index';
+import { RepoJudge, STARTER_REF, computeTimer, formatDuration, isPathInside, resolveInside, timerWarning } from '../../src/index';
 import { cleanupTempDirs, makeChallengeBundle, tempDir } from '../helpers';
 
 afterAll(cleanupTempDirs);
@@ -110,6 +110,48 @@ describe('sessions and workspaces', () => {
     now = new Date('2026-01-01T11:00:00Z');
     expect(core.sessions.timer(core.sessions.get(session.id)).expired).toBe(true);
     expect(computeTimer({ ...session, submittedAt: '2026-01-01T10:05:00Z' }, now).elapsedSeconds).toBe(300);
+    core.close();
+  });
+
+  it('warns once at 10 and at 5 minutes left in a timed assessment', async () => {
+    const start = Date.parse('2026-01-01T10:00:00Z');
+    let now = new Date(start);
+    const { core } = openCore(() => now);
+    const session = await core.startSession('demo-challenge', { type: 'timed', durationMinutes: 30 });
+    const at = (secondsLeft: number, shown: number[]) => {
+      now = new Date(start + (30 * 60 - secondsLeft) * 1000);
+      return timerWarning(session, core.sessions.timer(session), shown);
+    };
+
+    expect(at(11 * 60, [])).toEqual({ shown: [] });
+    const ten = at(600, []);
+    expect(ten.warning).toMatchObject({ threshold: 600, minutesLeft: 10 });
+    expect(ten.warning?.message).toMatch(/^10 minutes left/);
+    expect(ten.shown).toEqual([600]);
+    // Not repeated while the next threshold has not been reached.
+    expect(at(420, ten.shown).warning).toBeUndefined();
+    const five = at(299, ten.shown);
+    expect(five.warning).toMatchObject({ threshold: 300, minutesLeft: 5 });
+    expect(five.shown).toEqual([600, 300]);
+    expect(at(60, five.shown).warning).toBeUndefined();
+    expect(at(30, []).warning?.message).toMatch(/^1 minute left/);
+    // After a long absence only the most urgent warning is shown, and both are recorded.
+    expect(at(200, [])).toMatchObject({ warning: { threshold: 300 }, shown: [600, 300] });
+    // Nothing once time is up, after submission, or for practice sessions.
+    expect(at(0, []).warning).toBeUndefined();
+    expect(timerWarning({ ...session, status: 'submitted' }, core.sessions.timer(session), []).warning).toBeUndefined();
+    const practice = await core.startSession('demo-challenge', { type: 'practice' });
+    expect(timerWarning(practice, core.sessions.timer(practice), []).warning).toBeUndefined();
+    core.close();
+  });
+
+  it('skips warnings that would fire as a short assessment starts', async () => {
+    const now = new Date('2026-01-01T10:00:00Z');
+    const { core } = openCore(() => now);
+    const five = await core.startSession('demo-challenge', { type: 'timed', durationMinutes: 5 });
+    expect(timerWarning(five, core.sessions.timer(five), []).warning).toBeUndefined();
+    const eight = await core.startSession('demo-challenge', { type: 'timed', durationMinutes: 8 });
+    expect(timerWarning(eight, core.sessions.timer(eight), []).warning).toBeUndefined();
     core.close();
   });
 });

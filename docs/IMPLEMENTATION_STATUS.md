@@ -53,6 +53,13 @@ Legend: ✅ verified · ⚠️ implemented, verified only partly (see note) · �
   page model is covered by 5 core unit tests (`challenge-details.test.ts`); a new extension
   test opens the page for two challenges and closes it, but the extension suite could not be
   run in the cloud environment (VS Code download blocked).
+- ⚠️ Timer warnings: a timed assessment shows a warning notification at 10 and at 5 minutes
+  left, with Run Tests and Submit (which still asks for confirmation). Each warning is shown
+  once per session, remembered across reloads; after a long absence only the most urgent one
+  appears, and a threshold at or above the session's full length never fires. The decision is
+  a pure core function (`timerWarning`, 2 unit tests in `sessions.test.ts` with a fake clock);
+  the extension test only checks that a fresh 30-minute session has no warnings
+  yet, and the extension suite could not be run here (VS Code download blocked).
 - ✅ Get Started walkthrough (six steps that complete as their commands run) - extension test
   checks every step has content and links only to contributed commands, and opens it.
 

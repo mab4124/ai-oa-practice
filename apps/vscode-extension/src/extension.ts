@@ -24,6 +24,8 @@ export interface RepoJudgeExtensionApi {
   challengeCount(): number;
   /** The hint ladder the tutor view shows for the current session. */
   tutorHintSteps(): { level: number; name: string; state: string }[];
+  /** Thresholds (seconds left) a timed session has already been warned about. */
+  timerWarningsShown(sessionId: string): number[];
   /** Id of the challenge shown in the details panel; undefined while the panel is closed. */
   challengeDetailsShown(): string | undefined;
   /** The quick pick items "Fix Setup Problems" would show for a doctor report. */
@@ -72,17 +74,27 @@ export async function activate(context: vscode.ExtensionContext): Promise<RepoJu
   const testing = new RepoJudgeTesting(host, (files, token) => runTests(files, token));
   context.subscriptions.push(testing);
 
-  const statusBar = new SessionStatusBar(host, (sessionId) => {
-    const auto = vscode.workspace.getConfiguration('repojudge').get<boolean>('assessment.autoSubmitOnExpiry', true);
-    if (auto) {
-      void vscode.window.showWarningMessage('Time is up. RepoJudge is submitting your assessment.');
-      void submit(sessionId, { confirm: false, reason: '(time limit reached)' });
-    } else {
-      void vscode.window.showWarningMessage('Time is up for this assessment.', 'Submit Now').then((choice) => {
-        if (choice) void submit(sessionId, { confirm: false });
+  const statusBar = new SessionStatusBar(
+    host,
+    (sessionId) => {
+      const auto = vscode.workspace.getConfiguration('repojudge').get<boolean>('assessment.autoSubmitOnExpiry', true);
+      if (auto) {
+        void vscode.window.showWarningMessage('Time is up. RepoJudge is submitting your assessment.');
+        void submit(sessionId, { confirm: false, reason: '(time limit reached)' });
+      } else {
+        void vscode.window.showWarningMessage('Time is up for this assessment.', 'Submit Now').then((choice) => {
+          if (choice) void submit(sessionId, { confirm: false });
+        });
+      }
+    },
+    (sessionId, warning) => {
+      // Shown at 10 and 5 minutes left; the countdown keeps running behind the notification.
+      void vscode.window.showWarningMessage(warning.message, 'Run Tests', 'Submit').then((choice) => {
+        if (choice === 'Run Tests') void vscode.commands.executeCommand('repojudge.runTests');
+        if (choice === 'Submit') void submit(sessionId);
       });
-    }
-  });
+    },
+  );
   context.subscriptions.push(statusBar);
 
   // Keep the changed-files list and the timer view fresh while the candidate works.
@@ -120,6 +132,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<RepoJu
     challengeCount: () => host.core.catalog.list().length,
     challengeDetailsShown: () => details.shownChallengeId,
     tutorHintSteps: () => tutor.hintSteps(),
+    timerWarningsShown: (sessionId) => statusBar.warningsShown(sessionId),
     doctorFixItems: (report) =>
       doctorProblemItems(doctorProblems(report)).map((item) => ({
         label: item.label,

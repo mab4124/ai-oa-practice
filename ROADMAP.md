@@ -54,7 +54,7 @@ of the tests. Add it to the README challenge table and docs/IMPLEMENTATION_STATU
       nonces, no inline styles.
 - [x] **Hint ladder** in the tutor view: four buttons for hint levels 1-4 showing which are
       used, available and locked, instead of typing a level.
-- [ ] **Timer warnings**: notifications at 10 and 5 minutes left in timed assessments.
+- [x] **Timer warnings**: notifications at 10 and 5 minutes left in timed assessments.
 
 ## Day 5 - More challenges and release
 

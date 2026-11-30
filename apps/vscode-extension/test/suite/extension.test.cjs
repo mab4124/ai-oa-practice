@@ -93,6 +93,8 @@ describe('RepoJudge extension', function () {
     api.setSession(timed);
     await new Promise((resolve) => setTimeout(resolve, 1200));
     assert.match(api.statusBarText(), /RateGuard \| (29|30):\d\d remaining/);
+    // Far from the 10- and 5-minute marks, no warning has been recorded yet.
+    assert.deepEqual(api.timerWarningsShown(timed.id), []);
     api.setSession(practice);
   });
 

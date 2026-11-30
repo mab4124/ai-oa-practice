@@ -1,6 +1,8 @@
 import * as vscode from 'vscode';
-import { formatDuration } from '@repojudge/core';
+import { formatDuration, timerWarning, type TimerWarning } from '@repojudge/core';
 import type { Host } from './host';
+
+const WARNINGS_KEY = 'repojudge.timerWarnings';
 
 /**
  * "RepoJudge | CacheBox | 24:15 remaining | 7/16 passed". The countdown is recomputed from
@@ -15,6 +17,7 @@ export class SessionStatusBar implements vscode.Disposable {
   constructor(
     private readonly host: Host,
     private readonly onExpired: (sessionId: string) => void,
+    private readonly onWarning: (sessionId: string, warning: TimerWarning) => void = () => undefined,
   ) {
     this.item.name = 'RepoJudge Session';
     this.item.command = 'repojudge.showSession';
@@ -25,6 +28,11 @@ export class SessionStatusBar implements vscode.Disposable {
     host.onDidRecordResults(() => this.update());
     this.timer = setInterval(() => this.update(), 1000);
     this.update();
+  }
+
+  /** Thresholds (seconds left) already warned about for a session; kept across reloads. */
+  warningsShown(sessionId: string): number[] {
+    return this.host.context.globalState.get<number[]>(`${WARNINGS_KEY}.${sessionId}`) ?? [];
   }
 
   /** Text currently shown; used by the extension tests. */
@@ -48,6 +56,10 @@ export class SessionStatusBar implements vscode.Disposable {
       const remaining = timer.remainingSeconds ?? 0;
       parts.push(remaining > 0 ? `${formatDuration(remaining)} remaining` : 'time is up');
       if (remaining <= 300) this.item.backgroundColor = new vscode.ThemeColor(remaining <= 0 ? 'statusBarItem.errorBackground' : 'statusBarItem.warningBackground');
+      const shown = this.warningsShown(session.id);
+      const { warning, shown: next } = timerWarning(session, timer, shown);
+      if (next.length !== shown.length) void this.host.context.globalState.update(`${WARNINGS_KEY}.${session.id}`, next);
+      if (warning) this.onWarning(session.id, warning);
       if (timer.expired && !this.expiryHandled) {
         this.expiryHandled = true;
         this.onExpired(session.id);

@@ -97,8 +97,9 @@ assessment report tab.
 **Practice and assessment modes**
 - **Practice**: no countdown, AI tutor available, unlimited test runs, reset any time.
 - **Timed assessment**: configurable time limit (the challenge's estimate by default),
-  countdown computed from stored wall-clock timestamps, automatic submission when time
-  runs out (configurable). AI is **off** by default; you can explicitly choose
+  countdown computed from stored wall-clock timestamps, a warning notification at 10 and
+  at 5 minutes left (with Run Tests and Submit buttons, shown once each, even across
+  reloads), automatic submission when time runs out (configurable). AI is **off** by default; you can explicitly choose
   "AI-assisted practice" when starting. The policy cannot be changed during a session.
 
 **Execution**
