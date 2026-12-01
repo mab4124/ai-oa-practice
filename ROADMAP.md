@@ -60,7 +60,7 @@ of the tests. Add it to the README challenge table and docs/IMPLEMENTATION_STATU
 
 - [x] **RingStats** (C++, easy, Bug Fixing, ~35 min): a fixed-capacity ring buffer with
       rolling statistics; wrap-around, empty-buffer and overflow bugs.
-- [ ] **TinyRouter** (Node.js, medium, Feature Development, ~50 min): an HTTP router; add
+- [x] **TinyRouter** (Node.js, medium, Feature Development, ~50 min): an HTTP router; add
       path parameters, wildcards, 405 for a method mismatch, and middleware ordering.
 - [ ] **Release 0.2.0**: bump the version in every package, add `CHANGELOG.md` covering
       the five days, refresh README feature and challenge lists, and update

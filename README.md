@@ -110,7 +110,7 @@ assessment report tab.
 - Structured results: overall status, compilation status, per-test results, durations,
   exit codes and sanitised diagnostics.
 
-**Nine original challenges** across the three languages, each a real multi-file repository with
+**Ten original challenges** across the three languages, each a real multi-file repository with
 visible tests, additional evaluation tests and a reference solution (see below).
 
 **Evaluation** - deterministic scoring from tests and objective checks only.
@@ -139,6 +139,7 @@ visible tests, additional evaluation tests and a reference solution (see below).
 | **EventHub: Reliable Event Processing** | Python | Hard | Feature development | Extend an at-most-once broker to at-least-once delivery with acks, retries, backoff, DLQ and idempotency |
 | **ConfigMerge: Fix Layered Configuration** | Node.js | Easy | Bug fixing | Fix a deep merge that mutates its inputs and merges arrays by index, prototype pollution and environment-variable type coercion |
 | **RateGuard: Rate Limiting Middleware** | Node.js | Medium | Bug fixing | Fix token bucket and sliding window accounting, client isolation, headers and validation |
+| **TinyRouter: Path Parameters, 405s and Middleware** | Node.js | Medium | Feature development | Add path parameters, wildcards, route specificity, 405 responses with an Allow header and onion-style middleware ordering |
 | **JobQueue: Reliable Background Jobs** | Node.js | Hard | Feature development | Add delayed jobs, exponential backoff retries, cancellation, graceful shutdown and lifecycle events |
 
 Every challenge is verified end to end in Docker by `npm run verify:challenges`: the
@@ -210,7 +211,7 @@ packages/core           the local core
   ├─ indexer/           file index, symbols, imports, retrieval
   ├─ ai/                Ollama client, read-only tools, prompts, policy, tutor
   └─ persistence/       SQLite (WebAssembly build) with migrations
-challenges/             the nine built-in challenge bundles
+challenges/             the ten built-in challenge bundles
 docker/                 execution images and runner scripts
 ```
 

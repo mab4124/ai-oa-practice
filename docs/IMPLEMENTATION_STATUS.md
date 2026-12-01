@@ -116,17 +116,18 @@ Legend: ✅ verified · ⚠️ implemented, verified only partly (see note) · �
 | EventHub (Python) | 17 | 21 | 11 / 38 | 38 / 38, lint clean |
 | ConfigMerge (Node.js) ⚠️ | 15 | 16 | 11 / 31 | 31 / 31 |
 | RateGuard (Node.js) | 20 | 23 | 12 / 43 | 43 / 43 |
+| TinyRouter (Node.js) ⚠️ | 16 | 19 | 10 / 35 | 35 / 35 |
 | JobQueue (Node.js) | 17 | 19 | 10 / 36 | 36 / 36 |
 
 The original six: real multi-file repositories, visible tests, additional evaluation tests,
 reference solutions passing every test, and the time-limit probe stopped - all verified in
 Docker by `npm run verify:challenges`.
 
-⚠️ LogLens and ConfigMerge (added on Day 3 of the roadmap) and RingStats (Day 5) have been
-checked without Docker only, by running their tests directly on a copy of the starter and
-on the starter with the solution overlay plus the evaluation tests, and by the structural
-checks of `repojudge challenges verify`. The Docker verification (`npm run
-verify:challenges`, including the time-limit probe) is still pending for them.
+⚠️ LogLens and ConfigMerge (added on Day 3 of the roadmap), RingStats and TinyRouter
+(Day 5) have been checked without Docker only, by running their tests directly on a copy
+of the starter and on the starter with the solution overlay plus the evaluation tests, and
+by the structural checks of `repojudge challenges verify`. The Docker verification (`npm
+run verify:challenges`, including the time-limit probe) is still pending for them.
 
 - LogLens: pytest 7.4 on Python 3.11 - starter 12 / 20 visible and 20 / 44 in total;
   solution 44 / 44, `ruff check --select E9,F` clean.
@@ -134,6 +135,8 @@ verify:challenges`, including the time-limit probe) is still pending for them.
   total; solution 31 / 31.
 - RingStats: CMake 3.28 and CTest with GCC 13 (`-Wall -Wextra`) - starter 9 / 19 visible
   and 9 / 38 in total; solution 38 / 38 with no compiler warnings.
+- TinyRouter: `node --test` on Node.js 22.23 - starter 7 / 16 visible and 10 / 35 in
+  total; solution 35 / 35.
 
 ### Assessment
 - ✅ Practice mode, timed mode, explicit AI policy that cannot change mid-session.

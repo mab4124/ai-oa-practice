@@ -1,0 +1,49 @@
+id: tinyrouter-http-routing
+title: "TinyRouter: Path Parameters, 405s and Middleware"
+language: nodejs
+difficulty: medium
+category: feature-development
+secondary_categories:
+  - repository-comprehension
+estimated_minutes: 50
+summary: >-
+  A tiny HTTP router only matches static paths, answers 404 for a wrong method and runs
+  middleware as a flat list. Add path parameters, wildcards, 405 responses with an Allow
+  header, route specificity and Koa-style middleware ordering.
+description: problem.md
+requirements:
+  - Path parameters (":name") capture exactly one non-empty, URL-decoded segment.
+  - A final wildcard ("*") captures the rest of the path, possibly empty.
+  - Invalid patterns (wildcard not last, repeated parameter) are rejected at registration.
+  - The most specific route wins (static, then parameter, then wildcard); ties keep registration order.
+  - A path that matches only with another method answers 405 with a sorted Allow header.
+  - Middleware runs as an onion in registration order, global before route middleware.
+  - A middleware that does not call next() ends the request; calling next() twice is an error.
+  - Errors thrown anywhere in the chain can be caught upstream or become JSON error responses.
+skills:
+  - HTTP routing
+  - Pattern matching
+  - Middleware composition
+  - Async control flow
+starter_directory: starter/
+visible_tests_directory: starter/tests/
+evaluation_tests_directory: evaluation/
+reference_solution_directory: solution/
+protected_paths:
+  - tests/
+  - package.json
+runner:
+  profile: node-test
+  resources:
+    memory_mb: 512
+    cpu: 1
+    timeout_seconds: 30
+    case_timeout_seconds: 5
+scoring:
+  functional: 70
+  edge_cases: 15
+  code_quality: 15
+ai_policy:
+  mode: guided-tutor
+  allow_solution_code: false
+  allow_file_writes: false

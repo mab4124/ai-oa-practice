@@ -56,7 +56,7 @@ describe('challenge manifests', () => {
 describe('challenge catalog', () => {
   const catalog = new ChallengeCatalog([{ dir: path.join(REPO_ROOT, 'challenges'), source: 'builtin' }]);
 
-  it('discovers all nine built-in challenges without errors', () => {
+  it('discovers all ten built-in challenges without errors', () => {
     const ids = catalog.list().map((c) => c.id);
     expect(catalog.errors()).toEqual([]);
     expect(ids.sort()).toEqual(
@@ -70,12 +70,13 @@ describe('challenge catalog', () => {
         'rateguard-rate-limiting',
         'ringstats-rolling-statistics',
         'taskflow-concurrent-scheduler',
+        'tinyrouter-http-routing',
       ].sort(),
     );
   });
 
   it('has the expected challenges per language with evaluation tests and a solution', () => {
-    const expected = { cpp: 3, python: 3, nodejs: 3 } as const;
+    const expected = { cpp: 3, python: 3, nodejs: 4 } as const;
     for (const language of ['cpp', 'python', 'nodejs'] as const) {
       const challenges = catalog.list({ language });
       expect(challenges).toHaveLength(expected[language]);
