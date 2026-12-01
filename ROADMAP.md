@@ -58,7 +58,7 @@ of the tests. Add it to the README challenge table and docs/IMPLEMENTATION_STATU
 
 ## Day 5 - More challenges and release
 
-- [ ] **RingStats** (C++, easy, Bug Fixing, ~35 min): a fixed-capacity ring buffer with
+- [x] **RingStats** (C++, easy, Bug Fixing, ~35 min): a fixed-capacity ring buffer with
       rolling statistics; wrap-around, empty-buffer and overflow bugs.
 - [ ] **TinyRouter** (Node.js, medium, Feature Development, ~50 min): an HTTP router; add
       path parameters, wildcards, 405 for a method mismatch, and middleware ordering.

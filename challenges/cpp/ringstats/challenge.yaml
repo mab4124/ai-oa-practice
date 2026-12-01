@@ -1,0 +1,50 @@
+id: ringstats-rolling-statistics
+title: "RingStats: Fix the Rolling Statistics Buffer"
+language: cpp
+difficulty: easy
+category: bug-fixing
+secondary_categories:
+  - repository-comprehension
+estimated_minutes: 35
+summary: >-
+  A fixed-capacity ring buffer and the rolling statistics built on it lose track of values
+  when they wrap around, overflow past their capacity, misbehave when empty and compute an
+  unstable variance. Find and fix the defects.
+description: problem.md
+requirements:
+  - A ring buffer never holds more than its capacity.
+  - When full, Overwrite evicts and returns the oldest value; Reject throws BufferFullError.
+  - Indexes count from the oldest value and stay correct after wrap-around.
+  - Reading or removing from an empty buffer or window throws EmptyBufferError.
+  - Evicted samples no longer count towards any statistic.
+  - Minimum and maximum are correct for any values, including negative ones.
+  - Variance is accurate for values with a large common offset and never negative.
+  - Summaries print every number with the requested number of decimals.
+skills:
+  - Ring buffers
+  - Modular indexing
+  - Numerical stability
+  - Error handling
+starter_directory: starter/
+visible_tests_directory: starter/tests/
+evaluation_tests_directory: evaluation/
+reference_solution_directory: solution/
+protected_paths:
+  - tests/
+  - CMakeLists.txt
+runner:
+  profile: cpp-cmake-ctest
+  resources:
+    memory_mb: 512
+    cpu: 1
+    timeout_seconds: 30
+    case_timeout_seconds: 5
+    build_timeout_seconds: 180
+scoring:
+  functional: 70
+  edge_cases: 15
+  code_quality: 15
+ai_policy:
+  mode: guided-tutor
+  allow_solution_code: false
+  allow_file_writes: false

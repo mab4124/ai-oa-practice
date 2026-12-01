@@ -110,7 +110,7 @@ assessment report tab.
 - Structured results: overall status, compilation status, per-test results, durations,
   exit codes and sanitised diagnostics.
 
-**Eight original challenges** across the three languages, each a real multi-file repository with
+**Nine original challenges** across the three languages, each a real multi-file repository with
 visible tests, additional evaluation tests and a reference solution (see below).
 
 **Evaluation** - deterministic scoring from tests and objective checks only.
@@ -131,6 +131,7 @@ visible tests, additional evaluation tests and a reference solution (see below).
 
 | Challenge | Language | Difficulty | Category | What you do |
 | --- | --- | --- | --- | --- |
+| **RingStats: Fix the Rolling Statistics Buffer** | C++20 | Easy | Bug fixing | Fix a ring buffer's wrap-around, overflow and empty-buffer handling, evicted samples in rolling statistics and an unstable variance |
 | **MiniGit: Broken Object Storage** | C++20 | Medium | Bug fixing | Repair a Git-compatible blob store: object format, SHA-1 ids, zlib storage, paths, corruption handling |
 | **TaskFlow: Concurrent Job Scheduler** | C++20 | Hard | Concurrency | Turn a serialised scheduler into a real concurrent one with a bounded stable priority queue, exceptions and graceful shutdown |
 | **LogLens: Fix the Log Aggregator** | Python | Easy | Bug fixing | Fix off-by-one time windows and ranges, broken multi-line stack traces and wrong nearest-rank percentiles |
@@ -209,7 +210,7 @@ packages/core           the local core
   ├─ indexer/           file index, symbols, imports, retrieval
   ├─ ai/                Ollama client, read-only tools, prompts, policy, tutor
   └─ persistence/       SQLite (WebAssembly build) with migrations
-challenges/             the eight built-in challenge bundles
+challenges/             the nine built-in challenge bundles
 docker/                 execution images and runner scripts
 ```
 
