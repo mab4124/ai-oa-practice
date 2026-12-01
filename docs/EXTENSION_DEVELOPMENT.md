@@ -62,7 +62,7 @@ and runs `vsce package --no-dependencies` (the bundle is self-contained). The VS
 `dist/extension.js`, `dist/node-sqlite3-wasm.wasm`, `media/`, `resources/` and `bundled/`.
 
 ```bash
-code --install-extension ./repojudge-0.1.0.vsix
+code --install-extension ./repojudge-0.2.0.vsix
 ```
 
 ## Conventions

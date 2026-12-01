@@ -1,6 +1,6 @@
 {
   "name": "@repojudge/cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "RepoJudge command-line interface. Uses the same local core as the VS Code extension.",
   "license": "MIT",
@@ -8,6 +8,6 @@
     "repojudge": "./dist/repojudge.cjs"
   },
   "dependencies": {
-    "@repojudge/core": "0.1.0"
+    "@repojudge/core": "0.2.0"
   }
 }

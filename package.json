@@ -1,6 +1,6 @@
 {
   "name": "repojudge",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Local-first, repository-based software engineering assessment practice for VS Code.",
   "license": "MIT",

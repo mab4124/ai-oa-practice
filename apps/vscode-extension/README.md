@@ -237,8 +237,8 @@ offline. Without Docker, use `npm run setup -- --skip-images` and build them lat
 ### As a VSIX
 
 ```bash
-npm run package                          # creates repojudge-0.1.0.vsix
-code --install-extension ./repojudge-0.1.0.vsix
+npm run package                          # creates repojudge-0.2.0.vsix
+code --install-extension ./repojudge-0.2.0.vsix
 ```
 
 Then build the execution images once with **RepoJudge: Build Execution Images**.

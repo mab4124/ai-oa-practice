@@ -94,6 +94,21 @@ assessment report tab.
 - Output channels: RepoJudge, RepoJudge AI, RepoJudge Execution, RepoJudge Debug.
 - Sessions survive restarts: reopening a workspace restores its session and timer.
 
+**Setup**
+- A **Get Started with RepoJudge** walkthrough in VS Code (doctor, images, first challenge,
+  tests, AI model, submit).
+- `repojudge setup [--yes]`: a guided first-time setup in the CLI that explains every
+  problem in plain words, builds missing images and helps pick an installed Ollama model.
+- Doctor fix buttons: every failed check offers its fix (Download Docker, Retry, Build
+  Images, Ollama Guide, Select Model); **RepoJudge: Fix Setup Problems** lists them all.
+- Execution images are tagged with a hash of their Dockerfile and runner scripts, so an
+  out-of-date image is detected and rebuilt instead of silently reused.
+
+**AI tutor (optional, local)**
+- Explains the repository, a selection or a failing test using a local Ollama model; it is
+  read-only and never writes solutions. RepoJudge never downloads models.
+- A **hint ladder** with one button per hint level (1-4), marked used, available or locked.
+
 **Practice and assessment modes**
 - **Practice**: no countdown, AI tutor available, unlimited test runs, reset any time.
 - **Timed assessment**: configurable time limit (the challenge's estimate by default),
@@ -118,6 +133,8 @@ visible tests, additional evaluation tests and a reference solution (see below).
 **Repository import** - practise on any local Git repository or public GitHub repository.
 
 **CLI** - every core feature is also available as `repojudge ...` commands.
+
+See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 ## Supported languages
 
@@ -268,8 +285,8 @@ is never reused.
 ### As a VSIX
 
 ```bash
-npm run package                          # creates repojudge-0.1.0.vsix
-code --install-extension ./repojudge-0.1.0.vsix
+npm run package                          # creates repojudge-0.2.0.vsix
+code --install-extension ./repojudge-0.2.0.vsix
 ```
 
 Then build the execution images once with **RepoJudge: Build Execution Images**.

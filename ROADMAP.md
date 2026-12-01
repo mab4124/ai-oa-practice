@@ -62,12 +62,14 @@ of the tests. Add it to the README challenge table and docs/IMPLEMENTATION_STATU
       rolling statistics; wrap-around, empty-buffer and overflow bugs.
 - [x] **TinyRouter** (Node.js, medium, Feature Development, ~50 min): an HTTP router; add
       path parameters, wildcards, 405 for a method mismatch, and middleware ordering.
-- [ ] **Release 0.2.0**: bump the version in every package, add `CHANGELOG.md` covering
+- [x] **Release 0.2.0**: bump the version in every package, add `CHANGELOG.md` covering
       the five days, refresh README feature and challenge lists, and update
       docs/IMPLEMENTATION_STATUS.md with the test totals actually run.
 
 ## Later
 
+- [ ] Fix the CI Docker job: on GitHub's Linux runners the sandbox containers cannot read
+      the mounted workspace (7 of 9 Docker integration tests fail since Day 1).
 - [ ] Live per-test progress in the Test Explorer and results view during a run.
 - [ ] Explain-this-failure CodeLens on failed assertions (hidden when AI is off).
 - [ ] Progress dashboard webview (score history, categories, time spent, hint usage).

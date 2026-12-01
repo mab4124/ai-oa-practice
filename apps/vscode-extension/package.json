@@ -2,7 +2,7 @@
   "name": "repojudge",
   "displayName": "RepoJudge",
   "description": "Local-first practice for repository-based coding assessments: real multi-file challenges, sandboxed tests, and a guided AI tutor that runs on Ollama.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "repojudge",
   "license": "MIT",
   "private": true,

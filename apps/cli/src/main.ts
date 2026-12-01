@@ -15,7 +15,7 @@ import { cmdAi, cmdDiff, cmdGithub, cmdImport, cmdReset, cmdResults, cmdSessions
 import { color, print, printDoctor, printError, printVerification, table } from './output';
 import { runSetup } from './setup';
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 
 const HELP = `RepoJudge ${VERSION} - repository-based engineering practice, locally.
 
