@@ -1,14 +1,14 @@
 import type { ExecutionResult } from '../execution/results';
 import { toCandidateView } from '../execution/results';
 import type { RepositoryIndex, SearchHit, SymbolHit } from '../indexer/repositoryIndex';
-import { RepoJudgeError } from '../shared/errors';
+import { OaPracticeError } from '../shared/errors';
 
 /**
  * The complete set of operations the AI orchestrator can perform on a workspace.
  *
  * Every one of them is read-only. There is deliberately no write_file, apply_patch,
  * execute_shell, run_command or submit_solution: the capability does not exist, so no
- * prompt, model output or bug in response handling can make RepoJudge modify candidate
+ * prompt, model output or bug in response handling can make AI OA Practice modify candidate
  * files, run commands or submit on the candidate's behalf through the tutor.
  */
 export const READ_ONLY_TOOL_NAMES = [
@@ -74,7 +74,7 @@ export class ReadOnlyRepositoryTools {
 /** Guard used by the orchestrator: anything not on the allowlist is refused. */
 export function assertReadOnlyTool(name: string): asserts name is ReadOnlyToolName {
   if (!(READ_ONLY_TOOL_NAMES as readonly string[]).includes(name)) {
-    throw new RepoJudgeError('INVALID_INPUT', `"${name}" is not an available tutor tool. The tutor can only read the repository.`);
+    throw new OaPracticeError('INVALID_INPUT', `"${name}" is not an available tutor tool. The tutor can only read the repository.`);
   }
 }
 

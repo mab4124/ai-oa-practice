@@ -7,9 +7,9 @@ challenge. Everything below follows from that.
 
 - Provider: a local **Ollama** server (`ai/ollama.ts`), default `http://localhost:11434`.
 - Endpoints used: `GET /api/version` (status), `GET /api/tags` (installed models),
-  `POST /api/chat` (streaming NDJSON or a single response). RepoJudge never calls
+  `POST /api/chat` (streaming NDJSON or a single response). AI OA Practice never calls
   `/api/pull`, `/api/create` or `/api/delete`.
-- The endpoint must be a loopback address unless `repojudge.ai.allowNonLocalEndpoint` is
+- The endpoint must be a loopback address unless `oaPractice.ai.allowNonLocalEndpoint` is
   set. URLs with credentials are rejected.
 - No model is hard-coded. The student chooses an installed model; nothing is downloaded.
 - Generation settings: temperature, `num_ctx` (context tokens), `num_predict` (maximum
@@ -46,7 +46,7 @@ challenge. Everything below follows from that.
 5. **Sensitive files are excluded** from the index, file reads and diffs: `.env*`, private
    keys and certificates, credential/secret files, `.npmrc`/`.netrc`-style files,
    dependency folders, build output, large generated files, binaries, plus
-   `repojudge.ai.sensitivePaths`.
+   `oaPractice.ai.sensitivePaths`.
 6. **Session policy.** Sessions store `aiEnabled` at creation. Unaided timed sessions
    refuse tutor requests (`AI_DISABLED`); the policy is never changed silently.
 7. **Hint progression.** Level *n* is only available after level *n-1* was delivered in
@@ -99,7 +99,7 @@ The index is incremental (size + mtime) and bounded by `maxFiles` and `maxFileBy
 Short quotations and illustrative snippets pass. Level-4 hints get a small allowance for
 pseudocode. A challenge manifest with `allow_solution_code: true` lifts the size and
 drop-in rules (diffs stay blocked). The checks can be turned off with
-`repojudge.ai.validateResponses` (the read-only boundary still applies).
+`oaPractice.ai.validateResponses` (the read-only boundary still applies).
 
 On a violation the orchestrator appends the rejected answer and an instruction explaining
 what was wrong, and asks again (`maxRegenerations`, default 1). If the retry also fails,
@@ -118,7 +118,7 @@ describe assistance used, not ability. Conversation text is kept in memory only.
 ## Limitations
 
 - The restrictions are product-level safeguards. A student can query Ollama directly or
-  modify RepoJudge. They make the normal workflow educational; they are not DRM.
+  modify AI OA Practice. They make the normal workflow educational; they are not DRM.
 - The validator works on the shape of the answer. A determined prompt can still extract
   prose descriptions detailed enough to follow.
 - Retrieval is lexical; answers about code that shares no vocabulary with the question

@@ -1,8 +1,8 @@
 # Setting up the local AI tutor (Ollama)
 
-The RepoJudge tutor runs entirely on your machine through [Ollama](https://ollama.com).
+The AI OA Practice tutor runs entirely on your machine through [Ollama](https://ollama.com).
 No account, API key or cloud service is involved, and your code is never sent anywhere
-else. Everything in RepoJudge except the tutor works without Ollama.
+else. Everything in AI OA Practice except the tutor works without Ollama.
 
 ## 1. Install Ollama
 
@@ -14,7 +14,7 @@ curl -fsSL https://ollama.com/install.sh | sh
 
 ## 2. Download a model
 
-RepoJudge never downloads models for you. Pick one that fits your hardware:
+AI OA Practice never downloads models for you. Pick one that fits your hardware:
 
 | Your machine | Suggested starting point |
 | --- | --- |
@@ -27,7 +27,7 @@ ollama pull qwen2.5-coder:7b
 ```
 
 These are suggestions, not requirements: any chat model installed in Ollama can be used.
-Smaller models answer faster but follow the tutoring rules less reliably (RepoJudge's
+Smaller models answer faster but follow the tutoring rules less reliably (AI OA Practice's
 response checks compensate for some of that).
 
 ## 3. Start the Ollama service
@@ -38,38 +38,38 @@ The desktop app starts it automatically. Otherwise run:
 ollama serve
 ```
 
-It listens on `http://localhost:11434`, RepoJudge's default endpoint.
+It listens on `http://localhost:11434`, AI OA Practice's default endpoint.
 
-## 4. Select the model in RepoJudge
+## 4. Select the model in AI OA Practice
 
-* VS Code: run **RepoJudge: Select AI Model** from the Command Palette.
-* CLI: `repojudge ai models`, then `repojudge ai use qwen2.5-coder:7b`.
+* VS Code: run **AI OA Practice: Select AI Model** from the Command Palette.
+* CLI: `oa-practice ai models`, then `oa-practice ai use qwen2.5-coder:7b`.
 
 ## 5. Verify the connection
 
-* VS Code: **RepoJudge: Check Dependencies (Doctor)** shows the Ollama version and model.
-* CLI: `repojudge ai status`.
+* VS Code: **AI OA Practice: Check Dependencies (Doctor)** shows the Ollama version and model.
+* CLI: `oa-practice ai status`.
 
 ## Settings
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `repojudge.ai.enabled` | `true` | Turn the tutor off entirely |
-| `repojudge.ai.endpoint` | `http://localhost:11434` | Ollama URL; must be on this machine unless the next setting is on |
-| `repojudge.ai.allowNonLocalEndpoint` | `false` | Allow an Ollama server elsewhere (your code is sent to it) |
-| `repojudge.ai.model` | empty | Installed model to use |
-| `repojudge.ai.temperature` | `0.2` | Sampling temperature |
-| `repojudge.ai.contextTokens` | `8192` | Context window requested from Ollama (`num_ctx`) |
-| `repojudge.ai.maxResponseTokens` | `900` | Maximum answer length (`num_predict`) |
-| `repojudge.ai.streaming` | `true` | Stream answers as they are generated |
-| `repojudge.ai.validateResponses` | `true` | Check answers against the tutoring policy |
-| `repojudge.ai.maxCodeBlockLines` | `14` | Longest code block the tutor may show |
-| `repojudge.ai.sensitivePaths` | `[]` | Extra paths never sent to the model |
+| `oaPractice.ai.enabled` | `true` | Turn the tutor off entirely |
+| `oaPractice.ai.endpoint` | `http://localhost:11434` | Ollama URL; must be on this machine unless the next setting is on |
+| `oaPractice.ai.allowNonLocalEndpoint` | `false` | Allow an Ollama server elsewhere (your code is sent to it) |
+| `oaPractice.ai.model` | empty | Installed model to use |
+| `oaPractice.ai.temperature` | `0.2` | Sampling temperature |
+| `oaPractice.ai.contextTokens` | `8192` | Context window requested from Ollama (`num_ctx`) |
+| `oaPractice.ai.maxResponseTokens` | `900` | Maximum answer length (`num_predict`) |
+| `oaPractice.ai.streaming` | `true` | Stream answers as they are generated |
+| `oaPractice.ai.validateResponses` | `true` | Check answers against the tutoring policy |
+| `oaPractice.ai.maxCodeBlockLines` | `14` | Longest code block the tutor may show |
+| `oaPractice.ai.sensitivePaths` | `[]` | Extra paths never sent to the model |
 
 ## Troubleshooting
 
 * **"Could not reach Ollama"** – start `ollama serve` (or the Ollama app) and check the
   endpoint setting.
 * **"The model ... is not installed"** – run `ollama list` and pick one of those names.
-* **Answers are slow** – try a smaller model, or lower `repojudge.ai.contextTokens`.
-* **Answers are cut off** – raise `repojudge.ai.maxResponseTokens`.
+* **Answers are slow** – try a smaller model, or lower `oaPractice.ai.contextTokens`.
+* **Answers are cut off** – raise `oaPractice.ai.maxResponseTokens`.

@@ -1,18 +1,18 @@
 # Architecture
 
-RepoJudge is a **modular monolith**: one TypeScript core package used in-process by two
+AI OA Practice is a **modular monolith**: one TypeScript core package used in-process by two
 front ends. There are no services, no local HTTP backend and no IPC between them.
 
 ```
 ┌─────────────────────────────┐     ┌──────────────────────┐
 │ apps/vscode-extension       │     │ apps/cli             │
-│  views, commands, testing,  │     │  repojudge <command> │
+│  views, commands, testing,  │     │  oa-practice <command> │
 │  status bar, webviews       │     │                      │
 └──────────────┬──────────────┘     └──────────┬───────────┘
                │      direct function calls    │
                ▼                               ▼
 ┌──────────────────────────────────────────────────────────┐
-│ packages/core  ─  class RepoJudge (app.ts)                │
+│ packages/core  ─  class AI OA Practice (app.ts)                │
 │                                                          │
 │ challenges/  workspace/  sessions/  evaluation/          │
 │ execution/   indexer/    ai/        persistence/  shared/ │
@@ -29,22 +29,22 @@ TypeScript source, so it has no separate build output.
 
 | Module | Responsibility |
 | --- | --- |
-| `shared/` | domain types, `RepoJudgeError`, path safety (`resolveInside`, `copyTree`), shell-free process spawning, settings schema, logger interface |
+| `shared/` | domain types, `OaPracticeError`, path safety (`resolveInside`, `copyTree`), shell-free process spawning, settings schema, logger interface |
 | `persistence/` | SQLite access and migrations (`database.ts`); stores for sessions, test runs, submissions, AI events and key/value settings (`stores.ts`) |
 | `challenges/` | manifest schema (`manifest.ts`), discovery (`catalog.ts`), details page model (`details.ts`), repository import (`importer.ts`), end-to-end verification (`verify.ts`) |
-| `workspace/` | Git wrapper (`git.ts`) and `WorkspaceManager`: copy the starter, record `refs/repojudge/starter`, changed files, diffs, reset |
+| `workspace/` | Git wrapper (`git.ts`) and `WorkspaceManager`: copy the starter, record `refs/oa-practice/starter`, changed files, diffs, reset |
 | `sessions/` | `SessionManager`, wall-clock timers (`computeTimer`) |
 | `execution/` | `DockerManager` (the only Docker caller), language `adapters.ts`, hash-tagged `images.ts`, JUnit parsing, `TestRunner`, structured `results.ts` |
 | `evaluation/` | staging a workspace copy for evaluation, deterministic `scoring.ts`, `report.ts`, `submission.ts` |
 | `indexer/` | exclusions, symbol and import extraction, `RepositoryIndex` with retrieval |
 | `ai/` | `OllamaClient`, read-only `tools.ts`, `prompts.ts`, response `policy.ts`, `Tutor` orchestrator |
 | `doctor.ts` | dependency and health checks |
-| `app.ts` | `RepoJudge`, the facade that wires everything together |
+| `app.ts` | `AI OA Practice`, the facade that wires everything together |
 
 ## Data
 
 ```
-~/.repojudge/                      (REPOJUDGE_HOME, repojudge.dataDirectory, --data-dir)
+~/.oa-practice/                      (OA_PRACTICE_HOME, oaPractice.dataDirectory, --data-dir)
 ├── data/database.sqlite           sessions, test runs, submissions, AI events, settings
 ├── workspaces/<session-id>/       one isolated Git repository per session
 ├── challenges/<imported-id>/      bundles created by "import" / "github import"
@@ -57,18 +57,18 @@ TypeScript source, so it has no separate build output.
 system VFS. It needs no native addon, so the same bundle works in plain Node and in the
 VS Code extension host regardless of Electron's ABI. Its `.wasm` file is copied next to
 each bundle. Concurrent access (two windows, or a window and the CLI) is serialised with
-SQLite's locking; RepoJudge retries busy operations and clears lock directories left by a
+SQLite's locking; AI OA Practice retries busy operations and clears lock directories left by a
 crashed process. Schema changes are numbered migrations in `database.ts`.
 
 ## Main flows
 
 **Starting a session** - `catalog.get(id)` → `WorkspaceManager.create` copies `starter/`
 (never `evaluation/` or `solution/`) into `workspaces/<id>`, adds `PROBLEM.md`, runs
-`git init` and an initial commit, and points `refs/repojudge/starter` at it →
+`git init` and an initial commit, and points `refs/oa-practice/starter` at it →
 `SessionStore.insert`. The extension then opens the folder; on activation in that window
 it finds the session by workspace path.
 
-**Running visible tests** - `RepoJudge.runTests` → the profile's adapter discovers test
+**Running visible tests** - `AI OA Practice.runTests` → the profile's adapter discovers test
 files → `TestRunner.run` mounts the workspace **read-only** into a container and runs the
 image's `run-tests.sh` → the script prints phase markers (with a random nonce) and base64
 JUnit reports → `MarkerStreamParser` and the adapter turn them into an `ExecutionResult`
@@ -76,11 +76,11 @@ JUnit reports → `MarkerStreamParser` and the adapter turn them into an `Execut
 
 **Submitting** - see [the README](../README.md#how-evaluation-works) and
 `evaluation/submission.ts`: fix the submission time, snapshot the working tree to
-`refs/repojudge/submissions/<timestamp>` using a temporary Git index (the candidate's index
+`refs/oa-practice/submissions/<timestamp>` using a temporary Git index (the candidate's index
 and HEAD are untouched), stage a copy with protected files restored and evaluation tests
 added, run both suites, score, store, mark the session submitted.
 
-**Asking the tutor** - `RepoJudge.tutorFor(session)` builds a `Tutor` bound to the session
+**Asking the tutor** - `AI OA Practice.tutorFor(session)` builds a `Tutor` bound to the session
 with a `RepositoryIndex` and `ReadOnlyRepositoryTools` → `Tutor.ask` gathers context with
 those tools → Ollama `/api/chat` → `validateResponse` → regenerate or redact → record an
 `ai_events` row. See [AI_DESIGN.md](AI_DESIGN.md).

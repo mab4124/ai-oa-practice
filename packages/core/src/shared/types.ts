@@ -1,5 +1,5 @@
 /**
- * Domain vocabulary shared by every RepoJudge module, the CLI and the extension.
+ * Domain vocabulary shared by every AI OA Practice module, the CLI and the extension.
  */
 
 export const LANGUAGES = ['cpp', 'python', 'nodejs'] as const;
@@ -78,7 +78,7 @@ export interface AiPolicy {
   mode: 'guided-tutor';
   /** When false (the default) the response validator rejects solution-sized code. */
   allowSolutionCode: boolean;
-  /** Always false. RepoJudge has no AI-facing write tools; the schema rejects `true`. */
+  /** Always false. AI OA Practice has no AI-facing write tools; the schema rejects `true`. */
   allowFileWrites: false;
 }
 

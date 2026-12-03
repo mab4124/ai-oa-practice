@@ -1,5 +1,5 @@
 #!/bin/sh
-# RepoJudge C++ runner (profile: cpp-cmake-ctest).
+# AI OA Practice C++ runner (profile: cpp-cmake-ctest).
 #
 # Usage: run-tests.sh <nonce> <build_timeout_s> <suite_timeout_s> <case_timeout_s> <suite>=<files> ...
 #

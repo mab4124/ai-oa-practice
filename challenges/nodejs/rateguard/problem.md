@@ -53,7 +53,7 @@ shape of the decision objects returned by the algorithms.
 ## Working on the challenge
 
 * Tests use `createManualClock()`; nothing waits for real time to pass.
-* Run the visible tests with **RepoJudge: Run Tests** (or `repojudge test`). Your
+* Run the visible tests with **AI OA Practice: Run Tests** (or `oa-practice test`). Your
   submission is also checked against additional edge-case tests, so follow the README
   rather than only the visible assertions.
 * The files under `tests/` and `package.json` are restored to their original contents

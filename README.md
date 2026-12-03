@@ -1,13 +1,14 @@
-# RepoJudge
+# AI OA Practice
 
-[![CI](https://github.com/mab4124/repojudge/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mab4124/repojudge/actions/workflows/ci.yml)
+[![CI](https://github.com/mab4124/ai-oa-practice/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mab4124/ai-oa-practice/actions/workflows/ci.yml)
 
-**Practise repository-based coding assessments inside VS Code, entirely on your own machine.**
+**AI-assisted practice for online assessments (OAs) and coding interviews, inside VS Code and entirely on your own machine.**
 
-RepoJudge is an open-source, local-first practice environment for the kind of technical
+Preparing for an OA or a technical interview round? AI OA Practice is an open-source,
+local-first practice environment for the kind of technical
 assessment where you are handed an unfamiliar multi-file repository and asked to
 understand it, find the bugs, add a feature and make the tests pass. You work in your
-normal VS Code - native editor, terminal, debugger, IntelliSense, Git - while RepoJudge
+normal VS Code - native editor, terminal, debugger, IntelliSense, Git - while AI OA Practice
 provides real challenge repositories, runs tests in an isolated Docker sandbox, scores
 your submission deterministically, and offers a guided AI tutor that runs on a local
 Ollama model and helps you think rather than handing you the answer.
@@ -18,7 +19,7 @@ No account, no cloud service, no API key, no telemetry.
 
 ## Contents
 
-- [Why RepoJudge exists](#why-repojudge-exists)
+- [Why AI OA Practice exists](#why-oa-practice-exists)
 - [How it works](#how-it-works)
 - [Screenshots](#screenshots)
 - [Features](#features)
@@ -38,7 +39,7 @@ No account, no cloud service, no API key, no telemetry.
 - [Contributing](#contributing)
 - [License](#license)
 
-## Why RepoJudge exists
+## Why AI OA Practice exists
 
 Most coding practice platforms test whether you can solve an isolated algorithm problem
 in a browser editor. Many internship and graduate hiring processes now look different:
@@ -50,12 +51,12 @@ you get a repository, a ticket and a test suite. What matters is whether you can
 - implement a change across files without breaking anything else, and
 - prove it with tests.
 
-RepoJudge exists to practise exactly that, with the tools you would actually use.
+AI OA Practice exists to practise exactly that, with the tools you would actually use.
 
 ## How it works
 
-1. Open the RepoJudge view in the Activity Bar and pick a challenge.
-2. RepoJudge copies the challenge's starter repository into an isolated workspace, records
+1. Open the AI OA Practice view in the Activity Bar and pick a challenge.
+2. AI OA Practice copies the challenge's starter repository into an isolated workspace, records
    its starting state in Git and opens it in VS Code. The original challenge is never
    modified, and hidden evaluation tests and the reference solution are not copied.
 3. You read `PROBLEM.md`, explore the code and make your changes with normal VS Code.
@@ -69,9 +70,9 @@ RepoJudge exists to practise exactly that, with the tools you would actually use
 ## Screenshots
 
 _Screenshots will be added before the first public release._ The interface consists of the
-RepoJudge Activity Bar container (Challenges, Current Session, AI Tutor, Assessment
+AI OA Practice Activity Bar container (Challenges, Current Session, AI Tutor, Assessment
 Results, Practice History), the status bar item
-`RepoJudge | CacheBox | 24:15 remaining | 7/16`, the native Test Explorer, and an
+`AI OA Practice | CacheBox | 24:15 remaining | 7/16`, the native Test Explorer, and an
 assessment report tab.
 
 ## Features
@@ -91,22 +92,22 @@ assessment report tab.
   appear after the first run (they are only known once the runner has executed).
   Failures link to the test's line.
 - Native diffs of every changed file against the starter state.
-- Output channels: RepoJudge, RepoJudge AI, RepoJudge Execution, RepoJudge Debug.
+- Output channels: AI OA Practice, AI OA Practice Tutor, AI OA Practice Execution, AI OA Practice Debug.
 - Sessions survive restarts: reopening a workspace restores its session and timer.
 
 **Setup**
-- A **Get Started with RepoJudge** walkthrough in VS Code (doctor, images, first challenge,
+- A **Get Started with AI OA Practice** walkthrough in VS Code (doctor, images, first challenge,
   tests, AI model, submit).
-- `repojudge setup [--yes]`: a guided first-time setup in the CLI that explains every
+- `oa-practice setup [--yes]`: a guided first-time setup in the CLI that explains every
   problem in plain words, builds missing images and helps pick an installed Ollama model.
 - Doctor fix buttons: every failed check offers its fix (Download Docker, Retry, Build
-  Images, Ollama Guide, Select Model); **RepoJudge: Fix Setup Problems** lists them all.
+  Images, Ollama Guide, Select Model); **AI OA Practice: Fix Setup Problems** lists them all.
 - Execution images are tagged with a hash of their Dockerfile and runner scripts, so an
   out-of-date image is detected and rebuilt instead of silently reused.
 
 **AI tutor (optional, local)**
 - Explains the repository, a selection or a failing test using a local Ollama model; it is
-  read-only and never writes solutions. RepoJudge never downloads models.
+  read-only and never writes solutions. AI OA Practice never downloads models.
 - A **hint ladder** with one button per hint level (1-4), marked used, available or locked.
 
 **Practice and assessment modes**
@@ -132,7 +133,7 @@ visible tests, additional evaluation tests and a reference solution (see below).
 
 **Repository import** - practise on any local Git repository or public GitHub repository.
 
-**CLI** - every core feature is also available as `repojudge ...` commands.
+**CLI** - every core feature is also available as `oa-practice ...` commands.
 
 See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
@@ -140,9 +141,9 @@ See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 | Language | Image | Build / test | Quality checks |
 | --- | --- | --- | --- |
-| C++20 | `repojudge/runner-cpp` (Alpine, GCC, CMake, zlib) | CMake + CTest, per-case results via a tiny bundled harness | compiles; no `-Wall -Wextra` warnings |
-| Python 3.11+ (3.12 in the image) | `repojudge/runner-python` | pytest 8 with pytest-timeout | every file parses; `ruff` E9/F findings |
-| Node.js 22+ | `repojudge/runner-nodejs` | `node --test` | every file parses |
+| C++20 | `oa-practice/runner-cpp` (Alpine, GCC, CMake, zlib) | CMake + CTest, per-case results via a tiny bundled harness | compiles; no `-Wall -Wextra` warnings |
+| Python 3.11+ (3.12 in the image) | `oa-practice/runner-python` | pytest 8 with pytest-timeout | every file parses; `ruff` E9/F findings |
+| Node.js 22+ | `oa-practice/runner-nodejs` | `node --test` | every file parses |
 
 ### Built-in challenges
 
@@ -182,7 +183,7 @@ The tutor is a **guided tutor, not a coding agent**. It can:
 Answers cite files and line numbers. Repository content is presented to the model as
 untrusted data, and the model is told to separate confirmed facts from hypotheses.
 
-**How the restrictions are enforced.** RepoJudge does not rely on a system prompt alone:
+**How the restrictions are enforced.** AI OA Practice does not rely on a system prompt alone:
 
 - **No write capability exists.** The orchestrator gathers context through seven
   read-only operations (`list_files`, `read_file`, `search_text`, `find_symbols`,
@@ -200,11 +201,11 @@ untrusted data, and the model is told to separate confirmed facts from hypothese
   answer again as a tutor; if it still breaks the rules, the offending code is removed.
   Short quotations and small illustrative snippets are allowed. Code is held back while
   an answer streams, so nothing is displayed before it has been checked.
-- **Local only.** By default RepoJudge only talks to a loopback Ollama endpoint.
+- **Local only.** By default AI OA Practice only talks to a loopback Ollama endpoint.
 
 **Honest limitation:** these are product-level safeguards, not a tamper-proof security
 boundary. You own the machine - you can query Ollama directly, edit the extension, or read
-the evaluation files on disk. RepoJudge is a practice tool; the restrictions exist so that
+the evaluation files on disk. AI OA Practice is a practice tool; the restrictions exist so that
 its normal workflows support learning instead of short-circuiting it.
 
 Tutor usage is recorded locally per session (interactions by type, hints and highest
@@ -218,7 +219,7 @@ and the CLI both call the same local core directly.
 
 ```
 apps/vscode-extension   VS Code extension (views, commands, Test Explorer, webviews)
-apps/cli                repojudge command-line interface
+apps/cli                oa-practice command-line interface
 packages/core           the local core
   ├─ challenges/        manifest schema (Zod + YAML), catalog, import, verification
   ├─ workspace/         isolated workspaces, Git starter state, diffs, reset
@@ -249,8 +250,8 @@ No compilers, Python or test frameworks are needed on the host: they live in the
 ### From source (developers)
 
 ```bash
-git clone https://github.com/mab4124/repojudge.git
-cd repojudge
+git clone https://github.com/mab4124/ai-oa-practice.git
+cd oa-practice
 npm install
 npm run setup        # bundle, create the database, build the Docker images, run the doctor
 ```
@@ -259,8 +260,8 @@ If something is missing, the guided wizard explains each problem in plain words 
 what it can:
 
 ```bash
-node apps/cli/dist/repojudge.cjs setup         # asks before each step
-node apps/cli/dist/repojudge.cjs setup --yes   # accept the defaults without asking
+node apps/cli/dist/oa-practice.cjs setup         # asks before each step
+node apps/cli/dist/oa-practice.cjs setup --yes   # accept the defaults without asking
 ```
 
 It runs the doctor and explains every failed check, offers to build the missing execution
@@ -269,30 +270,30 @@ downloads a model), and ends with the command that starts the CacheBox challenge
 exits with 0 when tests can run, 2 when only the core features work (for example Docker
 is not running) and 1 when even those do not.
 
-Then open the folder in VS Code and press **F5** (*Run RepoJudge Extension*). An Extension
-Development Host window starts with RepoJudge installed. The second launch configuration
-uses an isolated data directory (`.repojudge-dev/`).
+Then open the folder in VS Code and press **F5** (*Run AI OA Practice Extension*). An Extension
+Development Host window starts with AI OA Practice installed. The second launch configuration
+uses an isolated data directory (`.oa-practice-dev/`).
 
 Building the images downloads base images once (about 1 GB); afterwards test runs work
 offline. Without Docker, use `npm run setup -- --skip-images` and build them later with
 `npm run docker:build`.
 
 Each image is tagged with a hash of its Dockerfile and runner scripts
-(`repojudge/runner-python:<12-character hash>`). When those files change, for example after an
+(`oa-practice/runner-python:<12-character hash>`). When those files change, for example after an
 update, the doctor reports the image as out of date and offers to rebuild it; an old image
 is never reused.
 
 ### As a VSIX
 
 ```bash
-npm run package                          # creates repojudge-0.2.0.vsix
-code --install-extension ./repojudge-0.2.0.vsix
+npm run package                          # creates ai-oa-practice-0.2.0.vsix
+code --install-extension ./ai-oa-practice-0.2.0.vsix
 ```
 
-Then build the execution images once with **RepoJudge: Build Execution Images**.
+Then build the execution images once with **AI OA Practice: Build Execution Images**.
 
-The easiest way through first-time setup is the **Get Started with RepoJudge** walkthrough.
-VS Code offers it after installation, or you can open it any time with **RepoJudge: Get
+The easiest way through first-time setup is the **Get Started with AI OA Practice** walkthrough.
+VS Code offers it after installation, or you can open it any time with **AI OA Practice: Get
 Started**. It ticks off each step as you do it: checking dependencies, building the images,
 starting CacheBox, running the tests, (optionally) choosing a local AI model and
 submitting.
@@ -300,27 +301,27 @@ submitting.
 ### Ollama
 
 See [docs/OLLAMA_SETUP.md](docs/OLLAMA_SETUP.md). In short: install Ollama,
-`ollama pull <model>`, then **RepoJudge: Select AI Model**. RepoJudge never downloads a
+`ollama pull <model>`, then **AI OA Practice: Select AI Model**. AI OA Practice never downloads a
 model by itself.
 
 ### Docker
 
 Install Docker Desktop or Docker Engine and make sure `docker version` works in a terminal.
-**RepoJudge: Check Dependencies (Doctor)** (or `repojudge doctor`) tells you exactly what is
+**AI OA Practice: Check Dependencies (Doctor)** (or `oa-practice doctor`) tells you exactly what is
 missing and which features are affected. In VS Code, every failed or warning check comes
 with a fix button in the notification (Download Docker, Retry, Build Images, Ollama Guide,
-Select Model), and **RepoJudge: Fix Setup Problems** lists every problem with its fixes in
+Select Model), and **AI OA Practice: Fix Setup Problems** lists every problem with its fixes in
 a quick pick.
 
 ### Data directory
 
-RepoJudge stores its database, workspaces and imported challenges in `~/.repojudge`
-(`%USERPROFILE%\.repojudge` on Windows). Change it with the `repojudge.dataDirectory`
-setting, the `REPOJUDGE_HOME` environment variable or `--data-dir` on the CLI.
+AI OA Practice stores its database, workspaces and imported challenges in `~/.oa-practice`
+(`%USERPROFILE%\.oa-practice` on Windows). Change it with the `oaPractice.dataDirectory`
+setting, the `OA_PRACTICE_HOME` environment variable or `--data-dir` on the CLI.
 
 ## Starting a challenge
 
-1. Click the RepoJudge icon in the Activity Bar.
+1. Click the AI OA Practice icon in the Activity Bar.
 2. Hover a challenge and click **Start Practice** (▷) or **Start Timed Assessment** (⌚),
    or right-click for more actions. Clicking a challenge opens its details page with the
    problem statement and Start Practice / Start Timed buttons.
@@ -331,7 +332,7 @@ setting, the `REPOJUDGE_HOME` environment variable or `--data-dir` on the CLI.
    available in Practice History.
 
 **Reset Workspace** restores the starter state after a confirmation; your commits are kept
-under `refs/repojudge/backup/`. You can commit as often as you like - RepoJudge never
+under `refs/oa-practice/backup/`. You can commit as often as you like - AI OA Practice never
 pushes anywhere (workspaces have no remote).
 
 ## Using the AI tutor
@@ -340,7 +341,7 @@ pushes anywhere (workspaces have no remote).
   *Review changes*, a free-form question box, and a **hint ladder**: one button per hint
   level showing which levels are used (✓, can be asked again), available (the next one)
   and locked (🔒, until the level below has been used). File references in answers are links.
-- In the editor, right-click → **RepoJudge AI Tutor** → *Explain Selected Code*,
+- In the editor, right-click → **AI OA Practice Tutor Tutor** → *Explain Selected Code*,
   *Explain Current Function*, *Explain This Error*, *Review Current File* or
   *Ask for a Hint*.
 - In the Test Explorer, right-click a failed test → **Explain This Test Failure**.
@@ -351,17 +352,17 @@ any of these is missing, the view says so and everything else keeps working.
 
 ## Importing your own repositories
 
-- **From a folder**: open a Git repository and run **RepoJudge: Start Challenge From
+- **From a folder**: open a Git repository and run **AI OA Practice: Start Challenge From
   Current Workspace**. Give the task a title and description, choose the test profile
   (`cpp-cmake-ctest`, `python-pytest` or `node-test`, auto-detected where possible) and
-  the tests directory. RepoJudge copies the tracked files (no `.git`, `node_modules` or
+  the tests directory. AI OA Practice copies the tracked files (no `.git`, `node_modules` or
   ignored files) into its data directory; your original repository is not modified.
-- **From GitHub**: **RepoJudge: Import Repository From GitHub** clones
+- **From GitHub**: **AI OA Practice: Import Repository From GitHub** clones
   `https://github.com/<owner>/<repo>` with your system Git, at an optional branch, tag or
   commit. Private repositories work through your existing Git Credential Manager or GitHub
-  CLI login; RepoJudge never asks for or stores credentials.
+  CLI login; AI OA Practice never asks for or stores credentials.
 
-Imported repositories run *their own* build scripts and tests, so RepoJudge asks you to
+Imported repositories run *their own* build scripts and tests, so AI OA Practice asks you to
 confirm that you trust a repository before its first run. Dependencies are **not**
 installed: only what the repository contains and the execution image provides is
 available (for example, Node.js projects with npm dependencies need them vendored). The
@@ -372,7 +373,7 @@ built-in challenges never need GitHub or network access.
 A challenge is a folder with a `challenge.yaml` manifest, a `problem.md`, a `starter/`
 repository (with its visible tests), an `evaluation/` folder with additional tests and a
 `solution/` overlay. Put it under `challenges/<language>/<name>/` (built-in) or the data
-directory's `challenges/` folder, then run `repojudge challenges verify <id>`.
+directory's `challenges/` folder, then run `oa-practice challenges verify <id>`.
 
 Manifests are validated strictly: unknown keys are rejected, every path must stay inside
 the challenge folder, runner profiles come from a fixed allowlist, and a manifest can
@@ -380,7 +381,7 @@ never specify a command. See [docs/CHALLENGE_AUTHORING.md](docs/CHALLENGE_AUTHOR
 
 ## How evaluation works
 
-On submission RepoJudge copies your workspace, restores protected files (the visible tests
+On submission AI OA Practice copies your workspace, restores protected files (the visible tests
 and build configuration) from the original challenge, adds the evaluation tests, and runs
 everything in the sandbox. Scoring is deterministic - no language model is involved:
 
@@ -403,7 +404,7 @@ owner.
 ## Command-line interface
 
 ```bash
-node apps/cli/dist/repojudge.cjs <command>      # or "npm link" inside apps/cli
+node apps/cli/dist/oa-practice.cjs <command>      # or "npm link" inside apps/cli
 ```
 
 | Command | Purpose |
@@ -433,7 +434,7 @@ current directory, else the most recent active session. Most commands accept `--
 
 ## Security limitations
 
-RepoJudge is a locally controlled **educational** environment, not a hardened multi-tenant
+AI OA Practice is a locally controlled **educational** environment, not a hardened multi-tenant
 execution service. In particular:
 
 - Docker containers share the host kernel. The restrictions above make accidents and
@@ -449,14 +450,14 @@ See [SECURITY.md](SECURITY.md) and [docs/EXECUTION_SECURITY.md](docs/EXECUTION_S
 | Symptom | Fix |
 | --- | --- |
 | "Docker is installed but the Docker engine is not running" | Start Docker Desktop / `sudo systemctl start docker` |
-| "The execution image ... has not been built yet" | **RepoJudge: Build Execution Images** or `npm run docker:build` |
+| "The execution image ... has not been built yet" | **AI OA Practice: Build Execution Images** or `npm run docker:build` |
 | Tests time out | Look for infinite loops or deadlocks; per-test limits are shown in the output |
-| "Could not reach Ollama" | Start `ollama serve`; check `repojudge.ai.endpoint` |
-| Tutor says AI is disabled | The session is an unaided assessment, or `repojudge.ai.enabled` is off |
-| "The RepoJudge database is locked" | Close other RepoJudge windows or CLI commands; stale locks clear themselves |
-| Session not restored after reopening | Open the workspace folder itself (under `~/.repojudge/workspaces/`) |
+| "Could not reach Ollama" | Start `ollama serve`; check `oaPractice.ai.endpoint` |
+| Tutor says AI is disabled | The session is an unaided assessment, or `oaPractice.ai.enabled` is off |
+| "The AI OA Practice database is locked" | Close other AI OA Practice windows or CLI commands; stale locks clear themselves |
+| Session not restored after reopening | Open the workspace folder itself (under `~/.oa-practice/workspaces/`) |
 
-Run **RepoJudge: Check Dependencies (Doctor)** first: it lists every problem with a fix.
+Run **AI OA Practice: Check Dependencies (Doctor)** first: it lists every problem with a fix.
 
 ## Contributing
 

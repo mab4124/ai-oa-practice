@@ -30,7 +30,7 @@ export interface ImageResolver {
 
 /**
  * The execution images for a `docker/` assets folder. Each image is tagged with the hash
- * of its build context (`repojudge/runner-python:3f2a9c0b1d4e`), so an image built from
+ * of its build context (`oa-practice/runner-python:3f2a9c0b1d4e`), so an image built from
  * older Dockerfiles or runner scripts is never reused: it no longer has the expected tag.
  */
 export class ExecutionImages implements ImageResolver {

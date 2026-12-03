@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { DOCKER_DOWNLOAD_URL, doctorProblems, type DoctorFixAction, type DoctorProblem, type DoctorReport } from '@repojudge/core';
+import { DOCKER_DOWNLOAD_URL, doctorProblems, type DoctorFixAction, type DoctorProblem, type DoctorReport } from '@ai-oa-practice/core';
 
 const SHOW_ALL = 'Show All Problems';
 
@@ -10,16 +10,16 @@ export async function runDoctorFix(action: DoctorFixAction): Promise<void> {
       await vscode.env.openExternal(vscode.Uri.parse(DOCKER_DOWNLOAD_URL));
       return;
     case 'retry':
-      await vscode.commands.executeCommand('repojudge.doctor');
+      await vscode.commands.executeCommand('oaPractice.doctor');
       return;
     case 'build-images':
-      await vscode.commands.executeCommand('repojudge.buildImages');
+      await vscode.commands.executeCommand('oaPractice.buildImages');
       return;
     case 'open-ollama-guide':
-      await vscode.commands.executeCommand('repojudge.ollamaSetup');
+      await vscode.commands.executeCommand('oaPractice.ollamaSetup');
       return;
     case 'select-model':
-      await vscode.commands.executeCommand('repojudge.selectModel');
+      await vscode.commands.executeCommand('oaPractice.selectModel');
       return;
   }
 }
@@ -37,13 +37,13 @@ function sentence(text: string): string {
 export async function notifyDoctorProblems(report: DoctorReport): Promise<void> {
   const problems = doctorProblems(report);
   if (problems.length === 0) {
-    void vscode.window.showInformationMessage('RepoJudge: every dependency check passed.');
+    void vscode.window.showInformationMessage('AI OA Practice: every dependency check passed.');
     return;
   }
   const [first] = problems as [DoctorProblem, ...DoctorProblem[]];
   const summary = `${first.check.label}: ${sentence(first.check.detail)}${first.check.hint ? ` ${sentence(first.check.hint)}` : ''}`;
   const message =
-    problems.length === 1 ? `RepoJudge: ${summary}` : `RepoJudge found ${problems.length} setup problems. ${summary}`;
+    problems.length === 1 ? `AI OA Practice: ${summary}` : `AI OA Practice found ${problems.length} setup problems. ${summary}`;
   const buttons = first.fixes.map((fix) => fix.label);
   if (problems.length > 1) buttons.push(SHOW_ALL);
   const show = problems.some((p) => p.check.status === 'error') ? vscode.window.showErrorMessage : vscode.window.showWarningMessage;
@@ -88,11 +88,11 @@ export function doctorProblemItems(problems: DoctorProblem[]): FixItem[] {
 /** Let the user pick a fix from every problem; runs the chosen fix. */
 export async function pickDoctorProblem(problems: DoctorProblem[]): Promise<void> {
   if (problems.length === 0) {
-    void vscode.window.showInformationMessage('RepoJudge: every dependency check passed.');
+    void vscode.window.showInformationMessage('AI OA Practice: every dependency check passed.');
     return;
   }
   const picked = await vscode.window.showQuickPick(doctorProblemItems(problems), {
-    title: `RepoJudge setup problems (${problems.length})`,
+    title: `AI OA Practice setup problems (${problems.length})`,
     placeHolder: 'Choose a fix',
     matchOnDescription: true,
     matchOnDetail: true,

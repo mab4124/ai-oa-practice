@@ -1,10 +1,10 @@
 import * as vscode from 'vscode';
-import { CATEGORY_LABELS, LANGUAGE_LABELS, type Category, type Challenge, type ChallengeFilter, type Difficulty, type Language } from '@repojudge/core';
+import { CATEGORY_LABELS, LANGUAGE_LABELS, type Category, type Challenge, type ChallengeFilter, type Difficulty, type Language } from '@ai-oa-practice/core';
 import type { Host } from '../host';
 
 type Node = { type: 'language'; language: Language; count: number } | { type: 'challenge'; challenge: Challenge } | { type: 'error'; message: string; path: string };
 
-const FILTER_KEY = 'repojudge.challengeFilter';
+const FILTER_KEY = 'oaPractice.challengeFilter';
 const DIFFICULTY_ICON: Record<Difficulty, string> = { easy: 'circle-large-outline', medium: 'circle-large-filled', hard: 'flame' };
 
 /** Native tree of challenges, grouped by language, with persistent filters. */
@@ -28,7 +28,7 @@ export class ChallengeTreeProvider implements vscode.TreeDataProvider<Node> {
 
   private async updateFilterContext(): Promise<void> {
     const f = this.filter;
-    await vscode.commands.executeCommand('setContext', 'repojudge.filtersActive', Boolean(f.language || f.difficulty || f.category));
+    await vscode.commands.executeCommand('setContext', 'oaPractice.filtersActive', Boolean(f.language || f.difficulty || f.category));
   }
 
   refresh(reload = false): void {
@@ -76,7 +76,7 @@ export class ChallengeTreeProvider implements vscode.TreeDataProvider<Node> {
     tooltip.appendText(c.summary);
     item.tooltip = tooltip;
     item.iconPath = new vscode.ThemeIcon(DIFFICULTY_ICON[c.difficulty]);
-    item.command = { command: 'repojudge.showChallengeDetails', title: 'Show Challenge Details', arguments: [node] };
+    item.command = { command: 'oaPractice.showChallengeDetails', title: 'Show Challenge Details', arguments: [node] };
     return item;
   }
 }

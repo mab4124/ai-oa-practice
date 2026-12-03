@@ -1,6 +1,6 @@
 (function () {
   const vscode = acquireVsCodeApi();
-  const md = window.RepoJudgeMarkdown;
+  const md = window.OaPracticeMarkdown;
   const log = document.getElementById('log');
   const status = document.getElementById('status');
   const input = document.getElementById('input');

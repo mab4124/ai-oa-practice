@@ -1,12 +1,12 @@
-# Contributing to RepoJudge
+# Contributing to AI OA Practice
 
-Thank you for helping. RepoJudge is an educational project; contributions that make it a
+Thank you for helping. AI OA Practice is an educational project; contributions that make it a
 better place to practise real engineering are especially welcome.
 
 ## Good first contributions
 
 - **New challenges** - see [docs/CHALLENGE_AUTHORING.md](docs/CHALLENGE_AUTHORING.md). A
-  challenge must pass `repojudge challenges verify` before it is merged.
+  challenge must pass `oa-practice challenges verify` before it is merged.
 - Better symbol extraction or retrieval for a language (`packages/core/src/indexer`).
 - Clearer error messages and doctor hints.
 - Documentation and screenshots.

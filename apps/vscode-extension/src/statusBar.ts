@@ -1,16 +1,16 @@
 import * as vscode from 'vscode';
-import { formatDuration, timerWarning, type TimerWarning } from '@repojudge/core';
+import { formatDuration, timerWarning, type TimerWarning } from '@ai-oa-practice/core';
 import type { Host } from './host';
 
-const WARNINGS_KEY = 'repojudge.timerWarnings';
+const WARNINGS_KEY = 'oaPractice.timerWarnings';
 
 /**
- * "RepoJudge | CacheBox | 24:15 remaining | 7/16 passed". The countdown is recomputed from
+ * "AI OA Practice | CacheBox | 24:15 remaining | 7/16 passed". The countdown is recomputed from
  * stored timestamps every second; nothing depends on the interval itself, so reloading or
  * sleeping never resets it.
  */
 export class SessionStatusBar implements vscode.Disposable {
-  private readonly item = vscode.window.createStatusBarItem('repojudge.session', vscode.StatusBarAlignment.Left, 100);
+  private readonly item = vscode.window.createStatusBarItem('oaPractice.session', vscode.StatusBarAlignment.Left, 100);
   private timer?: NodeJS.Timeout;
   private expiryHandled = false;
 
@@ -19,8 +19,8 @@ export class SessionStatusBar implements vscode.Disposable {
     private readonly onExpired: (sessionId: string) => void,
     private readonly onWarning: (sessionId: string, warning: TimerWarning) => void = () => undefined,
   ) {
-    this.item.name = 'RepoJudge Session';
-    this.item.command = 'repojudge.showSession';
+    this.item.name = 'AI OA Practice Session';
+    this.item.command = 'oaPractice.showSession';
     host.onDidChangeSession(() => {
       this.expiryHandled = false;
       this.update();
@@ -47,7 +47,7 @@ export class SessionStatusBar implements vscode.Disposable {
       return;
     }
     const core = this.host.core;
-    const parts = ['$(repo) RepoJudge', session.challengeTitle.split(':')[0]!.trim()];
+    const parts = ['$(repo) AI OA Practice', session.challengeTitle.split(':')[0]!.trim()];
     const timer = core.sessions.timer(session);
     this.item.backgroundColor = undefined;
     if (session.status !== 'active') {

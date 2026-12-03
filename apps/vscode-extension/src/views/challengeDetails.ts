@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import type { ChallengeDetails } from '@repojudge/core';
+import type { ChallengeDetails } from '@ai-oa-practice/core';
 import type { Host } from '../host';
 import { webviewHtml } from './webview';
 
@@ -32,12 +32,12 @@ export class ChallengeDetailsPanel implements vscode.Disposable {
     const details = this.host.core.challengeDetails(challengeId);
     this.challengeId = challengeId;
     if (!this.panel) {
-      this.panel = vscode.window.createWebviewPanel('repojudge.challengeDetails', title(details), vscode.ViewColumn.Active, {
+      this.panel = vscode.window.createWebviewPanel('oaPractice.challengeDetails', title(details), vscode.ViewColumn.Active, {
         enableScripts: true,
         localResourceRoots: [vscode.Uri.joinPath(this.host.context.extensionUri, 'media')],
       });
       this.panel.webview.html = webviewHtml(this.panel.webview, this.host.context.extensionUri, {
-        title: 'RepoJudge Challenge',
+        title: 'AI OA Practice Challenge',
         scripts: ['details.js'],
         body: '<div id="details" class="details"><p class="muted">Loading the challenge...</p></div>',
       });
@@ -67,8 +67,8 @@ export class ChallengeDetailsPanel implements vscode.Disposable {
     const id = this.challengeId;
     if (!id) return;
     if (message.type === 'ready') this.refresh();
-    if (message.type === 'start') await vscode.commands.executeCommand(message.mode === 'timed' ? 'repojudge.startTimed' : 'repojudge.startPractice', id);
-    if (message.type === 'requirements') await vscode.commands.executeCommand('repojudge.viewRequirements', id);
+    if (message.type === 'start') await vscode.commands.executeCommand(message.mode === 'timed' ? 'oaPractice.startTimed' : 'oaPractice.startPractice', id);
+    if (message.type === 'requirements') await vscode.commands.executeCommand('oaPractice.viewRequirements', id);
   }
 
   dispose(): void {

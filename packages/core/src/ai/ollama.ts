@@ -1,4 +1,4 @@
-import { RepoJudgeError } from '../shared/errors';
+import { OaPracticeError } from '../shared/errors';
 import type { AiSettings } from '../shared/settings';
 
 export interface OllamaModel {
@@ -54,20 +54,20 @@ export function resolveEndpoint(settings: Pick<AiSettings, 'endpoint' | 'allowNo
   try {
     url = new URL(settings.endpoint);
   } catch {
-    throw new RepoJudgeError('AI_UNAVAILABLE', `The Ollama endpoint "${settings.endpoint}" is not a valid URL.`, {
+    throw new OaPracticeError('AI_UNAVAILABLE', `The Ollama endpoint "${settings.endpoint}" is not a valid URL.`, {
       hint: 'Use something like http://localhost:11434.',
     });
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new RepoJudgeError('AI_UNAVAILABLE', `The Ollama endpoint must use http or https: ${settings.endpoint}`);
+    throw new OaPracticeError('AI_UNAVAILABLE', `The Ollama endpoint must use http or https: ${settings.endpoint}`);
   }
   if (url.username || url.password) {
-    throw new RepoJudgeError('AI_UNAVAILABLE', 'The Ollama endpoint must not contain credentials.');
+    throw new OaPracticeError('AI_UNAVAILABLE', 'The Ollama endpoint must not contain credentials.');
   }
   if (!LOOPBACK_HOSTS.has(url.hostname.toLowerCase()) && !settings.allowNonLocalEndpoint) {
-    throw new RepoJudgeError(
+    throw new OaPracticeError(
       'AI_ENDPOINT_NOT_LOCAL',
-      `The Ollama endpoint ${url.origin} is not on this machine, so RepoJudge will not send your code to it.`,
+      `The Ollama endpoint ${url.origin} is not on this machine, so AI OA Practice will not send your code to it.`,
       { hint: 'Point the endpoint at http://localhost:11434, or enable "allow non-local endpoint" if you control that server.' },
     );
   }
@@ -106,9 +106,9 @@ export class OllamaClient {
     try {
       return await this.fetchImpl(this.url(pathname), { ...init, signal: controller.signal });
     } catch (error) {
-      if (outerSignal?.aborted) throw new RepoJudgeError('AI_UNAVAILABLE', 'The request was cancelled.', { cause: error });
+      if (outerSignal?.aborted) throw new OaPracticeError('AI_UNAVAILABLE', 'The request was cancelled.', { cause: error });
       const timedOut = controller.signal.aborted;
-      throw new RepoJudgeError(
+      throw new OaPracticeError(
         'AI_UNAVAILABLE',
         timedOut ? `Ollama at ${this.endpoint} did not respond within ${Math.round(timeoutMs / 1000)} s.` : `Could not reach Ollama at ${this.endpoint}.`,
         { hint: 'Start Ollama ("ollama serve" or the Ollama app) and check the endpoint setting.', cause: error },
@@ -134,7 +134,7 @@ export class OllamaClient {
   async listModels(): Promise<OllamaModel[]> {
     const response = await this.request('/api/tags', { method: 'GET' }, 8000);
     if (!response.ok) {
-      throw new RepoJudgeError('AI_UNAVAILABLE', `Ollama could not list models (HTTP ${response.status}).`);
+      throw new OaPracticeError('AI_UNAVAILABLE', `Ollama could not list models (HTTP ${response.status}).`);
     }
     const body = (await response.json()) as {
       models?: { name?: string; size?: number; modified_at?: string; details?: { parameter_size?: string; family?: string } }[];
@@ -171,11 +171,11 @@ export class OllamaClient {
     if (!response.ok) {
       const text = await response.text().catch(() => '');
       if (response.status === 404 || /not found/i.test(text)) {
-        throw new RepoJudgeError('AI_MODEL_MISSING', `The model "${options.model}" is not installed in Ollama.`, {
-          hint: `Choose an installed model with "RepoJudge: Select AI Model", or install one yourself with "ollama pull ${options.model}".`,
+        throw new OaPracticeError('AI_MODEL_MISSING', `The model "${options.model}" is not installed in Ollama.`, {
+          hint: `Choose an installed model with "AI OA Practice: Select AI Model", or install one yourself with "ollama pull ${options.model}".`,
         });
       }
-      throw new RepoJudgeError('AI_UNAVAILABLE', `Ollama returned HTTP ${response.status}: ${text.slice(0, 300)}`);
+      throw new OaPracticeError('AI_UNAVAILABLE', `Ollama returned HTTP ${response.status}: ${text.slice(0, 300)}`);
     }
 
     if (!options.stream) {
@@ -183,7 +183,7 @@ export class OllamaClient {
       return toResult(data.message?.content ?? '', data);
     }
 
-    if (!response.body) throw new RepoJudgeError('AI_UNAVAILABLE', 'Ollama returned an empty response stream.');
+    if (!response.body) throw new OaPracticeError('AI_UNAVAILABLE', 'Ollama returned an empty response stream.');
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
@@ -198,7 +198,7 @@ export class OllamaClient {
       } catch {
         return;
       }
-      if (chunk.error) throw new RepoJudgeError('AI_UNAVAILABLE', `Ollama reported an error: ${chunk.error}`);
+      if (chunk.error) throw new OaPracticeError('AI_UNAVAILABLE', `Ollama reported an error: ${chunk.error}`);
       const piece = chunk.message?.content ?? '';
       if (piece) {
         content += piece;
@@ -220,9 +220,9 @@ export class OllamaClient {
       }
       handleLine(buffer);
     } catch (error) {
-      if (error instanceof RepoJudgeError) throw error;
-      if (options.signal?.aborted) throw new RepoJudgeError('AI_UNAVAILABLE', 'The request was cancelled.', { cause: error });
-      throw new RepoJudgeError('AI_UNAVAILABLE', 'The connection to Ollama was interrupted.', { cause: error });
+      if (error instanceof OaPracticeError) throw error;
+      if (options.signal?.aborted) throw new OaPracticeError('AI_UNAVAILABLE', 'The request was cancelled.', { cause: error });
+      throw new OaPracticeError('AI_UNAVAILABLE', 'The connection to Ollama was interrupted.', { cause: error });
     } finally {
       reader.cancel().catch(() => undefined);
     }

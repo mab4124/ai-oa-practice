@@ -1,5 +1,5 @@
 #!/bin/sh
-# RepoJudge Node.js runner (profile: node-test).
+# AI OA Practice Node.js runner (profile: node-test).
 #
 # Usage: run-tests.sh <nonce> <build_timeout_s> <suite_timeout_s> <case_timeout_s> <suite>=<files> ...
 #
@@ -46,7 +46,7 @@ emit_reports() {
   done
 }
 
-phase syntax 60 node /opt/repojudge/syntax-check.cjs /workspace || exit 0
+phase syntax 60 node /opt/oa-practice/syntax-check.cjs /workspace || exit 0
 
 CASE_TIMEOUT_MS=$((CASE_TIMEOUT * 1000))
 
@@ -58,7 +58,7 @@ for spec in "$@"; do
   # shellcheck disable=SC2086 # deliberate word splitting on commas only
   set -- $files
   IFS="$old_ifs"
-  phase "test:$suite" "$SUITE_TIMEOUT" sh /opt/repojudge/run-suite.sh "$OUT" "$suite" "$CASE_TIMEOUT_MS" "$@"
+  phase "test:$suite" "$SUITE_TIMEOUT" sh /opt/oa-practice/run-suite.sh "$OUT" "$suite" "$CASE_TIMEOUT_MS" "$@"
   emit_reports "$suite"
 done
 exit 0

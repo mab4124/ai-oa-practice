@@ -1,9 +1,9 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { RepoJudgeError } from '../shared/errors';
+import { OaPracticeError } from '../shared/errors';
 import { copyTree, isPathInside, removeTree, resolveInside, type DataPaths } from '../shared/paths';
 import type { Challenge } from '../shared/types';
-import { BASELINE_IDENTITY, GitClient, STARTER_REF } from './git';
+import { BASELINE_IDENTITY, GitClient, LEGACY_STARTER_REF, STARTER_REF } from './git';
 
 export interface CommitInfo {
   hash: string;
@@ -27,6 +27,8 @@ const PROBLEM_FILE = 'PROBLEM.md';
  * The challenge bundle itself is only ever read.
  */
 export class WorkspaceManager {
+  private readonly upgradedRefs = new Set<string>();
+
   constructor(
     private readonly paths: DataPaths,
     private readonly git: GitClient,
@@ -36,13 +38,13 @@ export class WorkspaceManager {
     return resolveInside(this.paths.workspaces, sessionId, 'session id');
   }
 
-  /** Throws unless `workspacePath` is a directory managed by RepoJudge. */
+  /** Throws unless `workspacePath` is a directory managed by AI OA Practice. */
   private assertManaged(workspacePath: string): void {
     if (!isPathInside(workspacePath, this.paths.workspaces) || path.resolve(workspacePath) === path.resolve(this.paths.workspaces)) {
-      throw new RepoJudgeError('PATH_OUTSIDE_ROOT', `Refusing to operate on a directory outside the RepoJudge workspaces folder: ${workspacePath}`);
+      throw new OaPracticeError('PATH_OUTSIDE_ROOT', `Refusing to operate on a directory outside the AI OA Practice workspaces folder: ${workspacePath}`);
     }
     if (!fs.existsSync(workspacePath)) {
-      throw new RepoJudgeError('WORKSPACE_MISSING', `The workspace no longer exists: ${workspacePath}`, {
+      throw new OaPracticeError('WORKSPACE_MISSING', `The workspace no longer exists: ${workspacePath}`, {
         hint: 'Start a new session for this challenge.',
       });
     }
@@ -55,7 +57,7 @@ export class WorkspaceManager {
   async create(challenge: Challenge, sessionId: string): Promise<string> {
     const target = this.workspacePathFor(sessionId);
     if (fs.existsSync(target)) {
-      throw new RepoJudgeError('WORKSPACE_EXISTS', `A workspace already exists at ${target}. Existing files are never overwritten.`);
+      throw new OaPracticeError('WORKSPACE_EXISTS', `A workspace already exists at ${target}. Existing files are never overwritten.`);
     }
     fs.mkdirSync(this.paths.workspaces, { recursive: true });
     try {
@@ -73,7 +75,7 @@ export class WorkspaceManager {
         await this.git.run(target, ['init', '--quiet', '--initial-branch=main']);
         await this.git.run(target, ['config', 'core.autocrlf', 'false']);
         await this.git.run(target, ['add', '--all']);
-        await this.git.run(target, [...BASELINE_IDENTITY, 'commit', '--quiet', '--no-verify', '-m', `RepoJudge starter: ${challenge.title}`]);
+        await this.git.run(target, [...BASELINE_IDENTITY, 'commit', '--quiet', '--no-verify', '-m', `AI OA Practice starter: ${challenge.title}`]);
       }
       await this.git.run(target, ['update-ref', STARTER_REF, 'HEAD']);
       return target;
@@ -85,21 +87,22 @@ export class WorkspaceManager {
 
   /**
    * Restore the workspace to the starter state. Candidate commits are kept reachable under
-   * refs/repojudge/backup/<timestamp>; uncommitted changes are discarded, so callers must
+   * refs/oa-practice/backup/<timestamp>; uncommitted changes are discarded, so callers must
    * have confirmed with the user first.
    */
   async reset(workspacePath: string): Promise<{ backupRef?: string }> {
     this.assertManaged(workspacePath);
+    await this.upgradeLegacyStarterRef(workspacePath);
     const starter = await this.git.revParse(workspacePath, STARTER_REF);
     if (!starter) {
-      throw new RepoJudgeError('GIT_FAILED', 'This workspace has no recorded starter state, so it cannot be reset.', {
+      throw new OaPracticeError('GIT_FAILED', 'This workspace has no recorded starter state, so it cannot be reset.', {
         hint: 'Start a new session for this challenge instead.',
       });
     }
     const head = await this.git.revParse(workspacePath, 'HEAD');
     let backupRef: string | undefined;
     if (head && head !== starter) {
-      backupRef = `refs/repojudge/backup/${new Date().toISOString().replace(/[-:.]/g, '')}`;
+      backupRef = `refs/oa-practice/backup/${new Date().toISOString().replace(/[-:.]/g, '')}`;
       await this.git.run(workspacePath, ['update-ref', backupRef, head]);
     }
     await this.git.run(workspacePath, ['reset', '--hard', '--quiet', STARTER_REF]);
@@ -110,6 +113,7 @@ export class WorkspaceManager {
   /** Files that differ from the starter state: committed, staged, unstaged and untracked. */
   async changedFiles(workspacePath: string): Promise<string[]> {
     this.assertManaged(workspacePath);
+    await this.upgradeLegacyStarterRef(workspacePath);
     const tracked = await this.git.run(workspacePath, ['diff', '--name-only', '-z', STARTER_REF, '--']);
     const untracked = await this.git.run(workspacePath, ['ls-files', '--others', '--exclude-standard', '-z']);
     const files = new Set<string>();
@@ -125,6 +129,7 @@ export class WorkspaceManager {
    */
   async diff(workspacePath: string, options: { maxBytes?: number; paths?: string[] } = {}): Promise<string> {
     this.assertManaged(workspacePath);
+    await this.upgradeLegacyStarterRef(workspacePath);
     const maxBytes = options.maxBytes ?? 400_000;
     const pathArgs = (options.paths ?? []).map((p) => {
       resolveInside(workspacePath, p, 'diff path');
@@ -170,6 +175,7 @@ export class WorkspaceManager {
   /** Commits the candidate created on top of the starter state, newest first. */
   async candidateCommits(workspacePath: string, limit = 50): Promise<CommitInfo[]> {
     this.assertManaged(workspacePath);
+    await this.upgradeLegacyStarterRef(workspacePath);
     const out = await this.git.run(workspacePath, [
       'log',
       `--max-count=${limit}`,
@@ -198,16 +204,30 @@ export class WorkspaceManager {
   /** Read a file as it was in the starter state, or undefined if it did not exist. */
   async starterFileContent(workspacePath: string, relPath: string): Promise<string | undefined> {
     this.assertManaged(workspacePath);
+    await this.upgradeLegacyStarterRef(workspacePath);
     resolveInside(workspacePath, relPath, 'file');
     const result = await this.git.raw(workspacePath, ['show', `${STARTER_REF}:${relPath.split(path.sep).join('/')}`]);
     if (result.spawnError || result.exitCode !== 0) return undefined;
     return result.stdout;
   }
 
+  /**
+   * Workspaces created before the rename record their starter state under
+   * refs/repojudge/starter. Copy it to the current name once so older sessions keep working.
+   */
+  private async upgradeLegacyStarterRef(workspacePath: string): Promise<void> {
+    if (this.upgradedRefs.has(workspacePath)) return;
+    if (!(await this.git.revParse(workspacePath, STARTER_REF))) {
+      const legacy = await this.git.revParse(workspacePath, LEGACY_STARTER_REF);
+      if (legacy) await this.git.run(workspacePath, ['update-ref', STARTER_REF, legacy]);
+    }
+    this.upgradedRefs.add(workspacePath);
+  }
+
   /** Delete a workspace directory. Only directories inside the workspaces folder are accepted. */
   remove(workspacePath: string): void {
     if (!isPathInside(workspacePath, this.paths.workspaces) || path.resolve(workspacePath) === path.resolve(this.paths.workspaces)) {
-      throw new RepoJudgeError('PATH_OUTSIDE_ROOT', `Refusing to delete a directory outside the RepoJudge workspaces folder: ${workspacePath}`);
+      throw new OaPracticeError('PATH_OUTSIDE_ROOT', `Refusing to delete a directory outside the AI OA Practice workspaces folder: ${workspacePath}`);
     }
     removeTree(workspacePath);
   }

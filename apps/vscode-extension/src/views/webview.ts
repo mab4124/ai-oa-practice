@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
 
-/** HTML shell for RepoJudge webviews with a strict content security policy. */
+/** HTML shell for AI OA Practice webviews with a strict content security policy. */
 export function webviewHtml(webview: vscode.Webview, extensionUri: vscode.Uri, options: { title: string; scripts: string[]; body: string }): string {
   const nonce = randomBytes(16).toString('base64');
   const media = (file: string): vscode.Uri => webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'media', file));

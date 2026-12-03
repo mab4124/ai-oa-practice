@@ -52,7 +52,7 @@ public API (`Router`, `Context`, `Response`, `HttpError`, `compilePattern`,
 
 ## Working on the challenge
 
-* Run the visible tests with **RepoJudge: Run Tests** (or `repojudge test`). Tests use
+* Run the visible tests with **AI OA Practice: Run Tests** (or `oa-practice test`). Tests use
   `node:test` and only built-in modules; there is nothing to install.
 * Your submission is also checked against additional tests for decoding, pattern
   validation, specificity, Allow headers and middleware error handling.

@@ -39,7 +39,7 @@ public API (exports, class and method names, option names, job fields) unchanged
 ## Working on the challenge
 
 * Tests use `ManualScheduler`, so delays and backoff run instantly and deterministically.
-* Run the visible tests with **RepoJudge: Run Tests** (or `repojudge test`). Your
+* Run the visible tests with **AI OA Practice: Run Tests** (or `oa-practice test`). Your
   submission is also checked against additional tests for edge cases in the
   specification.
 * The files under `tests/` and `package.json` are restored to their original contents

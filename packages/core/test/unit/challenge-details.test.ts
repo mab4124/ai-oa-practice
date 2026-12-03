@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { ChallengeCatalog, RepoJudge, bestAttempt, countFiles, parseManifestText, type Session } from '../../src/index';
+import { ChallengeCatalog, OaPractice, bestAttempt, countFiles, parseManifestText, type Session } from '../../src/index';
 import { REPO_ROOT, cleanupTempDirs, makeChallengeBundle, tempDir, writeFiles } from '../helpers';
 
 afterAll(cleanupTempDirs);
@@ -61,7 +61,7 @@ describe('challenge details', () => {
   it('builds the page model from the catalog and the session history', async () => {
     const assets = tempDir('rj-assets-');
     makeChallengeBundle(path.join(assets, 'challenges'));
-    const core = RepoJudge.open({ dataDir: tempDir('rj-data-'), assetsDir: assets });
+    const core = OaPractice.open({ dataDir: tempDir('rj-data-'), assetsDir: assets });
     let details = core.challengeDetails('demo-challenge');
     expect(details).toMatchObject({
       id: 'demo-challenge',

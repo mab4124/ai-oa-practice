@@ -51,7 +51,7 @@ The README defines the precise rules, including ordering, late acks and stale na
 ## Working on the challenge
 
 * Tests use an injected `ManualClock`; nothing sleeps and no threads are involved.
-* Run the visible tests with **RepoJudge: Run Tests** (or `repojudge test`). Several of
+* Run the visible tests with **AI OA Practice: Run Tests** (or `oa-practice test`). Several of
   them pass on the starter; they describe behaviour you must keep.
 * Your submission is also checked against additional tests covering edge cases from the
   specification (ordering, backoff, timeouts, duplicate handling, statistics).

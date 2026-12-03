@@ -5,7 +5,7 @@ import type { ChallengeCatalog } from './challenges/catalog';
 import { ADAPTERS } from './execution/adapters';
 import type { DockerManager } from './execution/docker';
 import type { ExecutionImages } from './execution/images';
-import type { RepoJudgeDatabase } from './persistence/database';
+import type { OaPracticeDatabase } from './persistence/database';
 import { errorMessage } from './shared/errors';
 import type { DataPaths } from './shared/paths';
 import type { Settings } from './shared/settings';
@@ -84,7 +84,7 @@ export interface DoctorReport {
 export interface DoctorDeps {
   paths: DataPaths;
   settings: Settings;
-  db: RepoJudgeDatabase;
+  db: OaPracticeDatabase;
   catalog: ChallengeCatalog;
   git: GitClient;
   docker: DockerManager;
@@ -93,7 +93,7 @@ export interface DoctorDeps {
 
 /**
  * Health and dependency checks. Every external dependency is optional for *starting*
- * RepoJudge; the report says precisely which features are affected by what is missing.
+ * AI OA Practice; the report says precisely which features are affected by what is missing.
  */
 export async function runDoctor(deps: DoctorDeps): Promise<DoctorReport> {
   const checks: DoctorCheck[] = [];
@@ -105,7 +105,7 @@ export async function runDoctor(deps: DoctorDeps): Promise<DoctorReport> {
     label: 'Node.js runtime',
     status: major >= 20 ? 'ok' : 'error',
     detail: `v${process.versions.node}`,
-    hint: major >= 20 ? undefined : 'RepoJudge needs Node.js 22 or newer.',
+    hint: major >= 20 ? undefined : 'AI OA Practice needs Node.js 22 or newer.',
   });
 
   // Data directory
@@ -121,7 +121,7 @@ export async function runDoctor(deps: DoctorDeps): Promise<DoctorReport> {
       label: 'Data directory',
       status: 'error',
       detail: `${deps.paths.root} is not writable: ${errorMessage(error)}`,
-      hint: 'Choose another location with the repojudge.dataDirectory setting or REPOJUDGE_HOME.',
+      hint: 'Choose another location with the oaPractice.dataDirectory setting or OA_PRACTICE_HOME.',
     });
   }
 
@@ -143,7 +143,7 @@ export async function runDoctor(deps: DoctorDeps): Promise<DoctorReport> {
     detail:
       `${challenges.length} challenge(s) available` +
       (loadErrors.length ? `; ${loadErrors.length} invalid bundle(s): ${loadErrors.map((e) => e.manifestPath).join(', ')}` : ''),
-    hint: challenges.length === 0 ? 'The built-in challenges folder was not found. Reinstall RepoJudge.' : undefined,
+    hint: challenges.length === 0 ? 'The built-in challenges folder was not found. Reinstall AI OA Practice.' : undefined,
   });
 
   // Git
@@ -192,8 +192,8 @@ export async function runDoctor(deps: DoctorDeps): Promise<DoctorReport> {
             : `${image} is not built`,
         hint:
           older.length > 0
-            ? 'Rebuild it with "RepoJudge: Build Execution Images" or "repojudge images build". The old image can be removed with "docker image rm".'
-            : 'Run "RepoJudge: Build Execution Images" or "repojudge images build" (needs network access once).',
+            ? 'Rebuild it with "AI OA Practice: Build Execution Images" or "oa-practice images build". The old image can be removed with "docker image rm".'
+            : 'Run "AI OA Practice: Build Execution Images" or "oa-practice images build" (needs network access once).',
         affects: `running ${adapter.dockerContext} challenges`,
         outdated: older.length > 0 || undefined,
         fixes: ['build-images'],
@@ -229,7 +229,7 @@ export async function runDoctor(deps: DoctorDeps): Promise<DoctorReport> {
             label: 'AI model',
             status: 'warning',
             detail: 'no models are installed',
-            hint: 'Install a model that fits your hardware, e.g. "ollama pull qwen2.5-coder:7b". RepoJudge never downloads models itself.',
+            hint: 'Install a model that fits your hardware, e.g. "ollama pull qwen2.5-coder:7b". AI OA Practice never downloads models itself.',
             affects: 'AI tutor only',
             fixes: ['open-ollama-guide', 'retry'],
           });
@@ -239,7 +239,7 @@ export async function runDoctor(deps: DoctorDeps): Promise<DoctorReport> {
             label: 'AI model',
             status: 'warning',
             detail: `${models.length} installed, none selected`,
-            hint: 'Pick one with "RepoJudge: Select AI Model" or "repojudge ai use <model>".',
+            hint: 'Pick one with "AI OA Practice: Select AI Model" or "oa-practice ai use <model>".',
             affects: 'AI tutor only',
             fixes: ['select-model'],
           });

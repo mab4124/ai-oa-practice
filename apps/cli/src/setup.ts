@@ -1,6 +1,6 @@
 import {
   ADAPTERS,
-  RepoJudgeError,
+  OaPracticeError,
   errorMessage,
   type DeepPartial,
   type DoctorCheck,
@@ -8,12 +8,12 @@ import {
   type OllamaModel,
   type RunnerProfile,
   type Settings,
-} from '@repojudge/core';
+} from '@ai-oa-practice/core';
 
 /** The first challenge the wizard points to: an easy Python bug hunt. */
 export const FIRST_CHALLENGE_ID = 'cachebox-cache-invalidation';
 
-/** The parts of RepoJudge the setup wizard uses, so tests can pass a fake. */
+/** The parts of AI OA Practice the setup wizard uses, so tests can pass a fake. */
 export interface SetupCore {
   readonly settings: Settings;
   doctor(): Promise<DoctorReport>;
@@ -37,11 +37,11 @@ export interface SetupOptions {
 
 /** Plain-language explanations of each doctor check, shown when it is not ok. */
 const EXPLANATIONS: Record<string, string> = {
-  node: 'RepoJudge runs on Node.js, and this version is too old for it.',
-  'data-dir': 'RepoJudge keeps your sessions, workspaces and settings in its data directory, and it cannot write there.',
+  node: 'AI OA Practice runs on Node.js, and this version is too old for it.',
+  'data-dir': 'AI OA Practice keeps your sessions, workspaces and settings in its data directory, and it cannot write there.',
   database: 'The local database that records your sessions and scores could not be opened.',
-  challenges: 'RepoJudge could not load the challenge repositories it ships with.',
-  git: 'Every challenge is a Git repository, so RepoJudge needs Git to create workspaces, show diffs and reset them.',
+  challenges: 'AI OA Practice could not load the challenge repositories it ships with.',
+  git: 'Every challenge is a Git repository, so AI OA Practice needs Git to create workspaces, show diffs and reset them.',
   docker: 'Your code and its tests run inside Docker containers, isolated from your machine. Without a running Docker engine you can read and edit challenges, but not run tests or submit.',
   ollama: 'The AI tutor talks to Ollama, a program that runs language models on your own computer. Everything else works without it.',
   'ollama-model': 'The AI tutor needs one Ollama model installed and selected. Everything else works without it.',
@@ -94,7 +94,7 @@ async function setupImages(core: SetupCore, io: SetupIo, options: SetupOptions, 
   const dockerCheck = report.checks.find((c) => c.id === 'docker');
   if (dockerCheck?.status !== 'ok') {
     io.print('Docker is not running, so the execution images cannot be built now.');
-    io.print('Start Docker and run "repojudge setup" again, or later "repojudge images build".');
+    io.print('Start Docker and run "oa-practice setup" again, or later "oa-practice images build".');
     return true;
   }
   const missing = missingImageProfiles(report);
@@ -109,7 +109,7 @@ async function setupImages(core: SetupCore, io: SetupIo, options: SetupOptions, 
   if (stale.length > 0) io.print(`Out-of-date execution images (a Dockerfile or runner script changed): ${stale.map((p) => core.imageFor(p)).join(', ')}.`);
   io.print('Building them downloads base images once (about 1 GB in total) and takes a few minutes.');
   if (!(await yesNo(io, options, 'Build them now?', true))) {
-    io.print('Skipped. Build them later with "repojudge images build".');
+    io.print('Skipped. Build them later with "oa-practice images build".');
     return true;
   }
   try {
@@ -124,8 +124,8 @@ async function setupImages(core: SetupCore, io: SetupIo, options: SetupOptions, 
     return true;
   } catch (error) {
     io.print(`The images could not be built: ${errorMessage(error)}`);
-    if (error instanceof RepoJudgeError && error.hint) io.print(error.hint);
-    io.print('Run "repojudge images build --verbose" to see the full Docker output.');
+    if (error instanceof OaPracticeError && error.hint) io.print(error.hint);
+    io.print('Run "oa-practice images build --verbose" to see the full Docker output.');
     return false;
   }
 }
@@ -141,13 +141,13 @@ async function setupModel(core: SetupCore, io: SetupIo, options: SetupOptions): 
     models = await core.ollama().listModels();
   } catch (error) {
     io.print(`Ollama is not reachable at ${ai.endpoint} (${errorMessage(error).replace(/\.$/, '')}).`);
-    io.print('The AI tutor is optional. To use it, install and start Ollama (see docs/OLLAMA_SETUP.md), then run "repojudge setup" again.');
+    io.print('The AI tutor is optional. To use it, install and start Ollama (see docs/OLLAMA_SETUP.md), then run "oa-practice setup" again.');
     return;
   }
   if (models.length === 0) {
     io.print('Ollama is running, but no models are installed.');
-    io.print('RepoJudge never downloads a model by itself. Pick one that fits your hardware and install it,');
-    io.print('for example "ollama pull qwen2.5-coder:7b", then run "repojudge setup" again.');
+    io.print('AI OA Practice never downloads a model by itself. Pick one that fits your hardware and install it,');
+    io.print('for example "ollama pull qwen2.5-coder:7b", then run "oa-practice setup" again.');
     return;
   }
   const currentIndex = models.findIndex((m) => m.name === ai.model);
@@ -177,7 +177,7 @@ async function setupModel(core: SetupCore, io: SetupIo, options: SetupOptions): 
     }
   }
   if (!chosen) {
-    io.print('Skipped. Choose one later with "repojudge ai use <model>".');
+    io.print('Skipped. Choose one later with "oa-practice ai use <model>".');
     return;
   }
   if (chosen.name !== ai.model) core.saveSettings({ ai: { model: chosen.name } });
@@ -193,7 +193,7 @@ async function setupModel(core: SetupCore, io: SetupIo, options: SetupOptions): 
  * do not.
  */
 export async function runSetup(core: SetupCore, io: SetupIo, options: SetupOptions): Promise<number> {
-  io.print('RepoJudge setup');
+  io.print('AI OA Practice setup');
   io.print();
   io.print('Step 1 of 3 - checking dependencies');
   const report = await core.doctor();
@@ -216,10 +216,10 @@ export async function runSetup(core: SetupCore, io: SetupIo, options: SetupOptio
   io.print(`AI tutor:        ${final.aiReady ? 'ready' : 'not ready (optional)'}`);
   io.print();
   if (!final.coreReady) {
-    io.print('Fix the problems marked above, then run "repojudge setup" again.');
+    io.print('Fix the problems marked above, then run "oa-practice setup" again.');
     return 1;
   }
   io.print('Start your first challenge with:');
-  io.print(`  repojudge start ${FIRST_CHALLENGE_ID}`);
+  io.print(`  oa-practice start ${FIRST_CHALLENGE_ID}`);
   return final.executionReady && imagesOk ? 0 : 2;
 }

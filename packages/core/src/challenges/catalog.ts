@@ -1,6 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { RepoJudgeError, errorMessage } from '../shared/errors';
+import { OaPracticeError, errorMessage } from '../shared/errors';
 import type { Category, Challenge, ChallengeSource, Difficulty, Language } from '../shared/types';
 import { MANIFEST_FILE, loadChallenge } from './manifest';
 
@@ -110,8 +110,8 @@ export class ChallengeCatalog {
   get(id: string): Challenge {
     const challenge = this.find(id);
     if (!challenge) {
-      throw new RepoJudgeError('CHALLENGE_NOT_FOUND', `No challenge with id "${id}".`, {
-        hint: 'Run "repojudge challenges list" to see the available challenges.',
+      throw new OaPracticeError('CHALLENGE_NOT_FOUND', `No challenge with id "${id}".`, {
+        hint: 'Run "oa-practice challenges list" to see the available challenges.',
       });
     }
     return challenge;

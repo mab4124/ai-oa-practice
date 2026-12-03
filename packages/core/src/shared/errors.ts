@@ -1,4 +1,4 @@
-export type RepoJudgeErrorCode =
+export type OaPracticeErrorCode =
   | 'INVALID_MANIFEST'
   | 'CHALLENGE_NOT_FOUND'
   | 'SESSION_NOT_FOUND'
@@ -22,24 +22,24 @@ export type RepoJudgeErrorCode =
   | 'IMPORT_FAILED';
 
 /**
- * Every failure RepoJudge anticipates is raised as a RepoJudgeError so the CLI and the
+ * Every failure AI OA Practice anticipates is raised as a OaPracticeError so the CLI and the
  * extension can show `message` directly and branch on `code`.
  */
-export class RepoJudgeError extends Error {
-  readonly code: RepoJudgeErrorCode;
+export class OaPracticeError extends Error {
+  readonly code: OaPracticeErrorCode;
   /** A short, actionable next step for the user, when there is one. */
   readonly hint?: string;
 
-  constructor(code: RepoJudgeErrorCode, message: string, options?: { hint?: string; cause?: unknown }) {
+  constructor(code: OaPracticeErrorCode, message: string, options?: { hint?: string; cause?: unknown }) {
     super(message, options?.cause !== undefined ? { cause: options.cause } : undefined);
-    this.name = 'RepoJudgeError';
+    this.name = 'OaPracticeError';
     this.code = code;
     this.hint = options?.hint;
   }
 }
 
-export function isRepoJudgeError(error: unknown): error is RepoJudgeError {
-  return error instanceof RepoJudgeError;
+export function isOaPracticeError(error: unknown): error is OaPracticeError {
+  return error instanceof OaPracticeError;
 }
 
 export function errorMessage(error: unknown): string {

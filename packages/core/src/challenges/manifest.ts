@@ -2,7 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
-import { RepoJudgeError } from '../shared/errors';
+import { OaPracticeError } from '../shared/errors';
 import { isPathInside, resolveInside, toPosix } from '../shared/paths';
 import { DEFAULT_RESOURCE_LIMITS } from '../shared/settings';
 import {
@@ -28,7 +28,7 @@ const relativePath = z
 /**
  * The on-disk manifest. Keys are snake_case to read naturally in YAML. `.strict()` makes
  * unknown keys an error, so a manifest cannot carry a command line or any other field
- * RepoJudge does not understand.
+ * AI OA Practice does not understand.
  */
 export const manifestSchema = z
   .object({
@@ -81,7 +81,7 @@ export const manifestSchema = z
       .object({
         mode: z.literal('guided-tutor').default('guided-tutor'),
         allow_solution_code: z.boolean().default(false),
-        // RepoJudge exposes no write tools to the model, so `true` cannot be honoured.
+        // AI OA Practice exposes no write tools to the model, so `true` cannot be honoured.
         allow_file_writes: z.literal(false).default(false),
       })
       .strict()
@@ -106,14 +106,14 @@ export function parseManifestText(text: string, manifestPath: string): Challenge
   try {
     raw = parseYaml(text);
   } catch (error) {
-    throw new RepoJudgeError('INVALID_MANIFEST', `${manifestPath} is not valid YAML: ${error instanceof Error ? error.message : String(error)}`);
+    throw new OaPracticeError('INVALID_MANIFEST', `${manifestPath} is not valid YAML: ${error instanceof Error ? error.message : String(error)}`);
   }
   const result = manifestSchema.safeParse(raw);
   if (!result.success) {
-    throw new RepoJudgeError('INVALID_MANIFEST', `${manifestPath} is not a valid challenge manifest:\n${formatIssues(result.error)}`);
+    throw new OaPracticeError('INVALID_MANIFEST', `${manifestPath} is not a valid challenge manifest:\n${formatIssues(result.error)}`);
   }
   if (PROFILE_LANGUAGE[result.data.runner.profile] !== result.data.language) {
-    throw new RepoJudgeError(
+    throw new OaPracticeError(
       'INVALID_MANIFEST',
       `${manifestPath}: runner profile "${result.data.runner.profile}" does not match language "${result.data.language}".`,
     );
@@ -124,7 +124,7 @@ export function parseManifestText(text: string, manifestPath: string): Challenge
 function requireDirectory(root: string, rel: string, label: string, manifestPath: string): string {
   const abs = resolveInside(root, rel, label);
   if (!fs.existsSync(abs) || !fs.statSync(abs).isDirectory()) {
-    throw new RepoJudgeError('INVALID_MANIFEST', `${manifestPath}: ${label} "${rel}" is not a directory.`);
+    throw new OaPracticeError('INVALID_MANIFEST', `${manifestPath}: ${label} "${rel}" is not a directory.`);
   }
   return abs;
 }
@@ -139,26 +139,26 @@ export function loadChallenge(manifestPath: string, defaultSource: ChallengeSour
   try {
     text = fs.readFileSync(manifestPath, 'utf8');
   } catch (error) {
-    throw new RepoJudgeError('INVALID_MANIFEST', `Cannot read ${manifestPath}: ${error instanceof Error ? error.message : String(error)}`);
+    throw new OaPracticeError('INVALID_MANIFEST', `Cannot read ${manifestPath}: ${error instanceof Error ? error.message : String(error)}`);
   }
   const manifest = parseManifestText(text, manifestPath);
 
   const descriptionPath = resolveInside(rootDir, manifest.description, 'description');
   if (!fs.existsSync(descriptionPath) || !fs.statSync(descriptionPath).isFile()) {
-    throw new RepoJudgeError('INVALID_MANIFEST', `${manifestPath}: description "${manifest.description}" is not a file.`);
+    throw new OaPracticeError('INVALID_MANIFEST', `${manifestPath}: description "${manifest.description}" is not a file.`);
   }
 
   const starterDir = requireDirectory(rootDir, manifest.starter_directory, 'starter_directory', manifestPath);
   const visibleTestsDir = requireDirectory(rootDir, manifest.visible_tests_directory, 'visible_tests_directory', manifestPath);
   if (!isPathInside(visibleTestsDir, starterDir) || visibleTestsDir === starterDir) {
-    throw new RepoJudgeError('INVALID_MANIFEST', `${manifestPath}: visible_tests_directory must be a sub-directory of starter_directory.`);
+    throw new OaPracticeError('INVALID_MANIFEST', `${manifestPath}: visible_tests_directory must be a sub-directory of starter_directory.`);
   }
 
   let evaluationTestsDir: string | undefined;
   if (manifest.evaluation_tests_directory) {
     evaluationTestsDir = requireDirectory(rootDir, manifest.evaluation_tests_directory, 'evaluation_tests_directory', manifestPath);
     if (isPathInside(evaluationTestsDir, starterDir)) {
-      throw new RepoJudgeError('INVALID_MANIFEST', `${manifestPath}: evaluation_tests_directory must not be inside starter_directory.`);
+      throw new OaPracticeError('INVALID_MANIFEST', `${manifestPath}: evaluation_tests_directory must not be inside starter_directory.`);
     }
   }
 
@@ -166,7 +166,7 @@ export function loadChallenge(manifestPath: string, defaultSource: ChallengeSour
   if (manifest.reference_solution_directory) {
     referenceSolutionDir = requireDirectory(rootDir, manifest.reference_solution_directory, 'reference_solution_directory', manifestPath);
     if (isPathInside(referenceSolutionDir, starterDir)) {
-      throw new RepoJudgeError('INVALID_MANIFEST', `${manifestPath}: reference_solution_directory must not be inside starter_directory.`);
+      throw new OaPracticeError('INVALID_MANIFEST', `${manifestPath}: reference_solution_directory must not be inside starter_directory.`);
     }
   }
 

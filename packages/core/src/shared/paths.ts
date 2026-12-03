@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { RepoJudgeError } from './errors';
+import { OaPracticeError } from './errors';
 
 export interface DataPaths {
   root: string;
@@ -16,15 +16,20 @@ export interface DataPaths {
 }
 
 /**
- * Resolve the RepoJudge data directory.
- * Precedence: explicit override (extension setting / CLI flag) > REPOJUDGE_HOME > ~/.repojudge
+ * Resolve the AI OA Practice data directory.
+ * Precedence: explicit override (extension setting / CLI flag) > OA_PRACTICE_HOME >
+ * REPOJUDGE_HOME (the name before the rename) > ~/.oa-practice. If only the old default
+ * ~/.repojudge exists, it keeps being used so earlier sessions and history are not lost.
  */
-export function resolveDataRoot(override?: string): string {
-  const chosen = override?.trim() || process.env.REPOJUDGE_HOME?.trim();
+export function resolveDataRoot(override?: string, home: string = os.homedir()): string {
+  const chosen = override?.trim() || process.env.OA_PRACTICE_HOME?.trim() || process.env.REPOJUDGE_HOME?.trim();
   if (chosen) {
     return path.resolve(expandHome(chosen));
   }
-  return path.join(os.homedir(), '.repojudge');
+  const current = path.join(home, '.oa-practice');
+  const legacy = path.join(home, '.repojudge');
+  if (!fs.existsSync(current) && fs.existsSync(legacy)) return legacy;
+  return current;
 }
 
 export function expandHome(p: string): string {
@@ -67,21 +72,21 @@ export function isPathInside(candidate: string, parent: string): boolean {
  */
 export function resolveInside(root: string, relative: string, what = 'path'): string {
   if (typeof relative !== 'string' || relative.includes('\0')) {
-    throw new RepoJudgeError('PATH_OUTSIDE_ROOT', `Invalid ${what}.`);
+    throw new OaPracticeError('PATH_OUTSIDE_ROOT', `Invalid ${what}.`);
   }
   if (path.isAbsolute(relative) || /^[a-zA-Z]:/.test(relative) || relative.startsWith('\\\\')) {
-    throw new RepoJudgeError('PATH_OUTSIDE_ROOT', `${what} must be relative: ${relative}`);
+    throw new OaPracticeError('PATH_OUTSIDE_ROOT', `${what} must be relative: ${relative}`);
   }
   const absoluteRoot = path.resolve(root);
   const target = path.resolve(absoluteRoot, relative);
   if (!isPathInside(target, absoluteRoot)) {
-    throw new RepoJudgeError('PATH_OUTSIDE_ROOT', `${what} escapes its root directory: ${relative}`);
+    throw new OaPracticeError('PATH_OUTSIDE_ROOT', `${what} escapes its root directory: ${relative}`);
   }
   if (fs.existsSync(target)) {
     const realRoot = fs.realpathSync(absoluteRoot);
     const realTarget = fs.realpathSync(target);
     if (!isPathInside(realTarget, realRoot)) {
-      throw new RepoJudgeError('PATH_OUTSIDE_ROOT', `${what} resolves outside its root directory: ${relative}`);
+      throw new OaPracticeError('PATH_OUTSIDE_ROOT', `${what} resolves outside its root directory: ${relative}`);
     }
   }
   return target;

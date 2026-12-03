@@ -1,12 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { RepoJudgeError } from '../shared/errors';
+import { OaPracticeError } from '../shared/errors';
 import type { Logger } from '../shared/logger';
 import { runProcess } from '../shared/process';
 import type { ResourceLimits } from '../shared/types';
 
-export const MANAGED_LABEL = 'repojudge.managed=true';
+export const MANAGED_LABEL = 'oaPractice.managed=true';
 const TMPFS_BYTES = 256 * 1024 * 1024;
 
 export interface DockerStatus {
@@ -89,7 +89,7 @@ function widen(target: string, bits: number): void {
 }
 
 /**
- * The only place RepoJudge talks to Docker. Every invocation is `docker <argument array>`
+ * The only place AI OA Practice talks to Docker. Every invocation is `docker <argument array>`
  * with no shell in between, and candidate containers always get the same hardening flags.
  */
 export class DockerManager {
@@ -127,7 +127,7 @@ export class DockerManager {
     return !result.spawnError && result.exitCode === 0;
   }
 
-  /** Tags present locally for an image repository, e.g. ["3f2a9c0b1d4e"] for repojudge/runner-python. */
+  /** Tags present locally for an image repository, e.g. ["3f2a9c0b1d4e"] for oa-practice/runner-python. */
   async imageTags(repository: string): Promise<string[]> {
     const result = await runProcess(this.dockerPath, ['image', 'ls', '--format', '{{.Tag}}', repository], { timeoutMs: 15_000 });
     if (result.spawnError || result.exitCode !== 0) return [];
@@ -137,7 +137,7 @@ export class DockerManager {
   /** Build an image from a local context directory. This is the only step that needs network access. */
   async buildImage(image: string, contextDir: string, onLine?: (line: string) => void): Promise<void> {
     if (!fs.existsSync(path.join(contextDir, 'Dockerfile'))) {
-      throw new RepoJudgeError('IMAGE_MISSING', `No Dockerfile found in ${contextDir}.`);
+      throw new OaPracticeError('IMAGE_MISSING', `No Dockerfile found in ${contextDir}.`);
     }
     const lines: string[] = [];
     const result = await runProcess(this.dockerPath, ['build', '--progress', 'plain', '--tag', image, contextDir], {
@@ -148,18 +148,18 @@ export class DockerManager {
       },
     });
     if (result.spawnError) {
-      throw new RepoJudgeError('DOCKER_UNAVAILABLE', 'The docker command was not found.');
+      throw new OaPracticeError('DOCKER_UNAVAILABLE', 'The docker command was not found.');
     }
     if (result.exitCode !== 0) {
       const tail = (result.stderr || lines.join('\n')).trim().split('\n').slice(-15).join('\n');
-      throw new RepoJudgeError('EXECUTION_FAILED', `Building ${image} failed:\n${tail}`, {
+      throw new OaPracticeError('EXECUTION_FAILED', `Building ${image} failed:\n${tail}`, {
         hint: 'Check your network connection (building images downloads base images) and that Docker has free disk space.',
       });
     }
   }
 
   /**
-   * Run a candidate container to completion with RepoJudge's fixed security profile:
+   * Run a candidate container to completion with AI OA Practice's fixed security profile:
    * no network, non-root user, all capabilities dropped, no privilege escalation, a
    * read-only root filesystem, a read-only source mount and a size-limited tmpfs as the
    * only writable location, plus CPU, memory and PID limits.
@@ -168,17 +168,17 @@ export class DockerManager {
   async run(spec: ContainerSpec): Promise<ContainerOutcome> {
     const sourceDir = path.resolve(spec.sourceDir);
     if (!fs.existsSync(sourceDir) || !fs.statSync(sourceDir).isDirectory()) {
-      throw new RepoJudgeError('EXECUTION_FAILED', `Source directory does not exist: ${sourceDir}`);
+      throw new OaPracticeError('EXECUTION_FAILED', `Source directory does not exist: ${sourceDir}`);
     }
     if (sourceDir.includes(',') || sourceDir.includes('"') || sourceDir.includes('\n')) {
-      throw new RepoJudgeError('EXECUTION_FAILED', `The workspace path contains characters Docker cannot mount (comma, quote or newline): ${sourceDir}`, {
-        hint: 'Move the RepoJudge data directory to a path without those characters.',
+      throw new OaPracticeError('EXECUTION_FAILED', `The workspace path contains characters Docker cannot mount (comma, quote or newline): ${sourceDir}`, {
+        hint: 'Move the AI OA Practice data directory to a path without those characters.',
       });
     }
 
     makeReadableBySandbox(sourceDir);
 
-    const containerName = `repojudge-${randomBytes(8).toString('hex')}`;
+    const containerName = `oa-practice-${randomBytes(8).toString('hex')}`;
     const { limits } = spec;
     const args: string[] = [
       'run',
@@ -187,9 +187,9 @@ export class DockerManager {
       '--label',
       MANAGED_LABEL,
       '--label',
-      `repojudge.session=${spec.sessionId}`,
+      `oaPractice.session=${spec.sessionId}`,
       '--label',
-      `repojudge.started=${Date.now()}`,
+      `oaPractice.started=${Date.now()}`,
       '--network',
       'none',
       '--user',
@@ -220,7 +220,7 @@ export class DockerManager {
       'core=0',
     ];
     for (const [key, value] of Object.entries(spec.env ?? {})) {
-      if (!/^[A-Z_][A-Z0-9_]*$/.test(key)) throw new RepoJudgeError('EXECUTION_FAILED', `Invalid environment variable name: ${key}`);
+      if (!/^[A-Z_][A-Z0-9_]*$/.test(key)) throw new OaPracticeError('EXECUTION_FAILED', `Invalid environment variable name: ${key}`);
       args.push('--env', `${key}=${value}`);
     }
     args.push(spec.image, ...spec.command);
@@ -250,7 +250,7 @@ export class DockerManager {
         maxOutputBytes: 16 * 1024 * 1024,
       });
       if (result.spawnError) {
-        throw new RepoJudgeError('DOCKER_UNAVAILABLE', 'The docker command was not found.', {
+        throw new OaPracticeError('DOCKER_UNAVAILABLE', 'The docker command was not found.', {
           hint: 'Install Docker Desktop or Docker Engine and make sure "docker" is on PATH.',
         });
       }
@@ -284,11 +284,11 @@ export class DockerManager {
     }
   }
 
-  /** Names of containers created by RepoJudge that still exist. */
+  /** Names of containers created by AI OA Practice that still exist. */
   async listManaged(): Promise<{ name: string; startedMs: number }[]> {
     const result = await runProcess(
       this.dockerPath,
-      ['ps', '--all', '--filter', `label=${MANAGED_LABEL}`, '--format', '{{.Names}}\t{{.Label "repojudge.started"}}'],
+      ['ps', '--all', '--filter', `label=${MANAGED_LABEL}`, '--format', '{{.Names}}\t{{.Label "oaPractice.started"}}'],
       { timeoutMs: 15_000 },
     );
     if (result.spawnError || result.exitCode !== 0) return [];
@@ -302,7 +302,7 @@ export class DockerManager {
   }
 
   /**
-   * Remove RepoJudge containers left behind by a crashed or force-closed host process.
+   * Remove AI OA Practice containers left behind by a crashed or force-closed host process.
    * Only containers older than `olderThanMs` are touched, so a run in another window is
    * left alone.
    */
@@ -315,7 +315,7 @@ export class DockerManager {
         removed++;
       }
     }
-    if (removed > 0) this.logger.log('execution', `Removed ${removed} leftover RepoJudge container(s).`);
+    if (removed > 0) this.logger.log('execution', `Removed ${removed} leftover AI OA Practice container(s).`);
     return removed;
   }
 }

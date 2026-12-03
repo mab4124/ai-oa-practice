@@ -5,12 +5,12 @@ const vscode = require('vscode');
 
 const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', '..', 'package.json'), 'utf8'));
 
-describe('RepoJudge extension', function () {
+describe('AI OA Practice extension', function () {
   let api;
   let practice;
 
   before(async function () {
-    const extension = vscode.extensions.getExtension('repojudge.repojudge');
+    const extension = vscode.extensions.getExtension('oa-practice.ai-oa-practice');
     assert.ok(extension, 'the extension is installed in the test host');
     api = await extension.activate();
     assert.ok(api, 'activate() returned the test API');
@@ -29,17 +29,17 @@ describe('RepoJudge extension', function () {
 
   it('contributes a Get Started walkthrough whose steps all have content', async function () {
     const [walkthrough] = manifest.contributes.walkthroughs;
-    assert.equal(walkthrough.id, 'repojudge.getStarted');
+    assert.equal(walkthrough.id, 'oaPractice.getStarted');
     for (const step of walkthrough.steps) {
       const media = path.resolve(__dirname, '..', '..', step.media.markdown);
       assert.ok(fs.existsSync(media), `${step.media.markdown} exists`);
       for (const [, command] of step.description.matchAll(/\(command:([\w.]+)/g)) {
-        if (command.startsWith('repojudge.') && !command.endsWith('.focus')) {
+        if (command.startsWith('oa-practice.') && !command.endsWith('.focus')) {
           assert.ok(manifest.contributes.commands.some((c) => c.command === command), `${command} is contributed`);
         }
       }
     }
-    await vscode.commands.executeCommand('repojudge.getStarted');
+    await vscode.commands.executeCommand('oaPractice.getStarted');
   });
 
   it('registers every contributed command', async function () {
@@ -50,13 +50,13 @@ describe('RepoJudge extension', function () {
   });
 
   it('contributes an Activity Bar container with five views', async function () {
-    const views = manifest.contributes.views.repojudge.map((v) => v.id);
-    assert.deepEqual(views, ['repojudge.challenges', 'repojudge.session', 'repojudge.tutor', 'repojudge.results', 'repojudge.history']);
+    const views = manifest.contributes.views['oa-practice'].map((v) => v.id);
+    assert.deepEqual(views, ['oaPractice.challenges', 'oaPractice.session', 'oaPractice.tutor', 'oaPractice.results', 'oaPractice.history']);
     for (const id of views) await vscode.commands.executeCommand(`${id}.focus`);
   });
 
   it('shows a challenge details page with metadata and the problem statement', async function () {
-    const details = await vscode.commands.executeCommand('repojudge.showChallengeDetails', 'cachebox-cache-invalidation');
+    const details = await vscode.commands.executeCommand('oaPractice.showChallengeDetails', 'cachebox-cache-invalidation');
     assert.ok(details, 'the details model was returned');
     assert.equal(details.id, 'cachebox-cache-invalidation');
     assert.equal(details.difficulty, 'medium');
@@ -65,7 +65,7 @@ describe('RepoJudge extension', function () {
     assert.match(details.problem, /CacheBox/);
     assert.equal(api.challengeDetailsShown(), 'cachebox-cache-invalidation');
     // The same panel is reused for the next challenge.
-    await vscode.commands.executeCommand('repojudge.showChallengeDetails', 'rateguard-rate-limiting');
+    await vscode.commands.executeCommand('oaPractice.showChallengeDetails', 'rateguard-rate-limiting');
     assert.equal(api.challengeDetailsShown(), 'rateguard-rate-limiting');
     await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
     await new Promise((resolve) => setTimeout(resolve, 300));
@@ -73,7 +73,7 @@ describe('RepoJudge extension', function () {
   });
 
   it('creates a practice session with an isolated workspace', async function () {
-    practice = await vscode.commands.executeCommand('repojudge.startPractice', 'cachebox-cache-invalidation', { open: false });
+    practice = await vscode.commands.executeCommand('oaPractice.startPractice', 'cachebox-cache-invalidation', { open: false });
     assert.ok(practice, 'a session was returned');
     assert.equal(practice.type, 'practice');
     assert.ok(fs.existsSync(path.join(practice.workspacePath, 'cachebox', 'cache.py')));
@@ -84,11 +84,11 @@ describe('RepoJudge extension', function () {
 
   it('shows the session in the status bar', async function () {
     await new Promise((resolve) => setTimeout(resolve, 1200));
-    assert.match(api.statusBarText(), /RepoJudge \| CacheBox \| practice/);
+    assert.match(api.statusBarText(), /AI OA Practice \| CacheBox \| practice/);
   });
 
   it('shows the countdown for a timed assessment and keeps AI off by default', async function () {
-    const timed = await vscode.commands.executeCommand('repojudge.startTimed', 'rateguard-rate-limiting', { open: false, minutes: 30, aiEnabled: false });
+    const timed = await vscode.commands.executeCommand('oaPractice.startTimed', 'rateguard-rate-limiting', { open: false, minutes: 30, aiEnabled: false });
     assert.equal(timed.aiEnabled, false);
     api.setSession(timed);
     await new Promise((resolve) => setTimeout(resolve, 1200));
@@ -99,25 +99,25 @@ describe('RepoJudge extension', function () {
   });
 
   it('shows a Docker warning in the status bar only while Docker is unavailable', async function () {
-    const status = await vscode.commands.executeCommand('repojudge.checkDocker');
+    const status = await vscode.commands.executeCommand('oaPractice.checkDocker');
     assert.equal(typeof status.available, 'boolean');
     if (status.available) {
       assert.equal(api.dockerStatusText(), '');
     } else {
       assert.match(api.dockerStatusText(), /Docker not (found|running|responding) · Retry/);
       // Without Docker a test run stops before starting a container and reports nothing.
-      assert.equal(await vscode.commands.executeCommand('repojudge.runTests'), undefined);
+      assert.equal(await vscode.commands.executeCommand('oaPractice.runTests'), undefined);
     }
   });
 
   it('runs the doctor checks', async function () {
-    const report = await vscode.commands.executeCommand('repojudge.doctor');
+    const report = await vscode.commands.executeCommand('oaPractice.doctor');
     assert.ok(report.checks.some((c) => c.id === 'git' && c.status === 'ok'));
     assert.ok(report.checks.some((c) => c.id === 'challenges' && c.status === 'ok'));
   });
 
   it('offers a fix for every failed or warning doctor check', async function () {
-    const report = await vscode.commands.executeCommand('repojudge.doctor');
+    const report = await vscode.commands.executeCommand('oaPractice.doctor');
     const items = api.doctorFixItems(report);
     const problems = report.checks.filter((c) => c.status !== 'ok');
     assert.equal(items.filter((i) => i.separator).length, problems.length);
@@ -158,13 +158,13 @@ describe('RepoJudge extension', function () {
     const status = await api.core.aiStatus();
     // Whether or not Ollama runs on this machine, the call must not throw.
     assert.equal(typeof status.reachable, 'boolean');
-    await vscode.commands.executeCommand('repojudge.tutor.focus');
+    await vscode.commands.executeCommand('oaPractice.tutor.focus');
   });
 
   it('runs the visible tests in Docker and reports results', async function () {
     const docker = await api.core.docker.status();
     if (!docker.available) this.skip();
-    const result = await vscode.commands.executeCommand('repojudge.runTests');
+    const result = await vscode.commands.executeCommand('oaPractice.runTests');
     assert.ok(result, 'a result was returned');
     assert.notEqual(result.status, 'infrastructure-error', result.infrastructureMessage);
     assert.equal(result.total, 16);

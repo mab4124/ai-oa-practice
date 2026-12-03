@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import * as fs from 'node:fs';
-import { RepoJudgeError } from '../shared/errors';
+import { OaPracticeError } from '../shared/errors';
 import type { SessionStore } from '../persistence/stores';
 import type { Challenge, Session, SessionFinalResult, SessionType } from '../shared/types';
 import type { WorkspaceManager } from '../workspace/workspaceManager';
@@ -109,7 +109,7 @@ export class SessionManager {
   /** Create a session and its isolated workspace copy. */
   async start(challenge: Challenge, options: StartSessionOptions): Promise<Session> {
     if (options.durationMinutes !== undefined && (!Number.isFinite(options.durationMinutes) || options.durationMinutes < 1 || options.durationMinutes > 24 * 60)) {
-      throw new RepoJudgeError('INVALID_INPUT', 'The duration must be between 1 minute and 24 hours.');
+      throw new OaPracticeError('INVALID_INPUT', 'The duration must be between 1 minute and 24 hours.');
     }
     const now = this.clock();
     const id = this.newId(challenge, now);
@@ -141,8 +141,8 @@ export class SessionManager {
   get(id: string): Session {
     const session = this.store.get(id);
     if (!session) {
-      throw new RepoJudgeError('SESSION_NOT_FOUND', `No session with id "${id}".`, {
-        hint: 'Run "repojudge sessions list" to see your sessions.',
+      throw new OaPracticeError('SESSION_NOT_FOUND', `No session with id "${id}".`, {
+        hint: 'Run "oa-practice sessions list" to see your sessions.',
       });
     }
     return session;
@@ -186,7 +186,7 @@ export class SessionManager {
 
   assertActive(session: Session): void {
     if (session.status !== 'active') {
-      throw new RepoJudgeError('SESSION_CLOSED', `Session ${session.id} has already been ${session.status}.`, {
+      throw new OaPracticeError('SESSION_CLOSED', `Session ${session.id} has already been ${session.status}.`, {
         hint: 'Start a new session to make another attempt.',
       });
     }

@@ -20,7 +20,7 @@ run(process.execPath, [join(root, 'scripts', 'bundle.mjs'), '--production'], roo
 run(process.execPath, [join(root, 'scripts', 'prepare-extension.mjs')], root);
 
 const { version } = JSON.parse(readFileSync(join(extension, 'package.json'), 'utf8'));
-const out = join(root, `repojudge-${version}.vsix`);
+const out = join(root, `ai-oa-practice-${version}.vsix`);
 // The extension is fully bundled, so node_modules are not packaged.
 run('npx', ['--no-install', 'vsce', 'package', '--no-dependencies', '--out', out], extension);
 console.log(`\nPackaged ${out}\nInstall with: code --install-extension ${out}`);

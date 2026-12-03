@@ -43,4 +43,4 @@ inputs; a candidate may also remove it, which is accepted.
 
 ## Verifying
 
-`repojudge challenges verify configmerge-layered-config`
+`oa-practice challenges verify configmerge-layered-config`

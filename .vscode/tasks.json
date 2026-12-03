@@ -2,14 +2,14 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "repojudge: bundle",
+      "label": "oa-practice: bundle",
       "type": "shell",
       "command": "node scripts/bundle.mjs",
       "problemMatcher": "$esbuild",
       "group": { "kind": "build", "isDefault": true }
     },
     {
-      "label": "repojudge: watch",
+      "label": "oa-practice: watch",
       "type": "shell",
       "command": "node scripts/bundle.mjs --watch",
       "isBackground": true,

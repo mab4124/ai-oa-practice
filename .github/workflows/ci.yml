@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # Fail instead of skipping the Docker suites when the images are missing.
-      REPOJUDGE_REQUIRE_DOCKER: '1'
+      OA_PRACTICE_REQUIRE_DOCKER: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

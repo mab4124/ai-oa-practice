@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import type { DockerStatus } from '@repojudge/core';
+import type { DockerStatus } from '@ai-oa-practice/core';
 import type { Host } from './host';
 
 /** How often an unavailable Docker is checked again in the background. */
@@ -19,15 +19,15 @@ export function dockerStatusText(status: DockerStatus): string {
  * item is clicked ("Retry"), and every 30 seconds while it is unavailable.
  */
 export class DockerStatusBar implements vscode.Disposable {
-  private readonly item = vscode.window.createStatusBarItem('repojudge.docker', vscode.StatusBarAlignment.Left, 99);
+  private readonly item = vscode.window.createStatusBarItem('oaPractice.docker', vscode.StatusBarAlignment.Left, 99);
   private recheck?: NodeJS.Timeout;
   private last?: DockerStatus;
   private pending?: Promise<DockerStatus>;
   private disposed = false;
 
   constructor(private readonly host: Host) {
-    this.item.name = 'RepoJudge Docker';
-    this.item.command = 'repojudge.checkDocker';
+    this.item.name = 'AI OA Practice Docker';
+    this.item.command = 'oaPractice.checkDocker';
     this.item.backgroundColor = new vscode.ThemeColor('statusBarItem.warningBackground');
   }
 

@@ -83,5 +83,5 @@
     return html.join('\n');
   }
 
-  window.RepoJudgeMarkdown = { render: render, escapeHtml: escapeHtml };
+  window.OaPracticeMarkdown = { render: render, escapeHtml: escapeHtml };
 })();

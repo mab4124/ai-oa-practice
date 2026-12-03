@@ -1,6 +1,6 @@
 # Roadmap
 
-RepoJudge improves in small, finished steps. The next five days have a fixed plan, one
+AI OA Practice improves in small, finished steps. The next five days have a fixed plan, one
 section per day (Day 1 is 2026-11-27, Day 5 is 2026-12-01). Each item must be finished,
 tested and pushed before it is ticked. Everything after Day 5 is in **Later**.
 
@@ -15,7 +15,7 @@ challenge, tests, AI model, submit).
       Node 22: `npm ci`, lint, typecheck, unit tests, build. A second job builds the three
       Docker images and runs `npm run test:docker` and `npm run verify:challenges`. Add a
       CI badge to the README.
-- [x] **`repojudge setup` wizard** in the CLI: runs the doctor and explains each problem
+- [x] **`oa-practice setup` wizard** in the CLI: runs the doctor and explains each problem
       in plain words, offers to build the execution images, lists installed Ollama models
       and offers to pick one (never downloads a model), and ends with the command to
       start CacheBox. `--yes` accepts the defaults without prompting. Unit tests with

@@ -1,13 +1,13 @@
 {
-  "name": "@repojudge/cli",
+  "name": "@ai-oa-practice/cli",
   "version": "0.2.0",
   "private": true,
-  "description": "RepoJudge command-line interface. Uses the same local core as the VS Code extension.",
+  "description": "AI OA Practice command-line interface. Uses the same local core as the VS Code extension.",
   "license": "MIT",
   "bin": {
-    "repojudge": "./dist/repojudge.cjs"
+    "oa-practice": "./dist/oa-practice.cjs"
   },
   "dependencies": {
-    "@repojudge/core": "0.2.0"
+    "@ai-oa-practice/core": "0.2.0"
   }
 }

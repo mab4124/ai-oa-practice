@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { OllamaClient, RepoJudge, RepoJudgeError, hintLadder, resolveEndpoint } from '../../src/index';
+import { OllamaClient, OaPractice, OaPracticeError, hintLadder, resolveEndpoint } from '../../src/index';
 import { cleanupTempDirs, makeChallengeBundle, tempDir } from '../helpers';
 
 afterAll(cleanupTempDirs);
@@ -32,7 +32,7 @@ function fakeOllama(replies: string[], seen: unknown[] = [], doneReason = 'stop'
 async function setup(options: { aiEnabled?: boolean; type?: 'practice' | 'timed' } = {}) {
   const assets = tempDir('rj-assets-');
   makeChallengeBundle(path.join(assets, 'challenges'));
-  const core = RepoJudge.open({ dataDir: tempDir('rj-data-'), assetsDir: assets, settingsOverride: { ai: { model: 'tiny:1b' } } });
+  const core = OaPractice.open({ dataDir: tempDir('rj-data-'), assetsDir: assets, settingsOverride: { ai: { model: 'tiny:1b' } } });
   const session = await core.startSession('demo-challenge', { type: options.type ?? 'practice', aiEnabled: options.aiEnabled });
   return { core, session };
 }
@@ -158,8 +158,8 @@ describe('tutor orchestration', () => {
   it('refuses to help in an unaided assessment session', async () => {
     const { core, session } = await setup({ type: 'timed' });
     const error = await core.tutorFor(session.id).ask({ kind: 'chat', question: 'help' }).catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(RepoJudgeError);
-    expect((error as RepoJudgeError).code).toBe('AI_DISABLED');
+    expect(error).toBeInstanceOf(OaPracticeError);
+    expect((error as OaPracticeError).code).toBe('AI_DISABLED');
     core.close();
   });
 

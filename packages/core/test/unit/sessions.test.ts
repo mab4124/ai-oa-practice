@@ -1,16 +1,16 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { RepoJudge, STARTER_REF, computeTimer, formatDuration, isPathInside, resolveInside, timerWarning } from '../../src/index';
+import { LEGACY_STARTER_REF, OaPractice, STARTER_REF, computeTimer, formatDuration, isPathInside, resolveDataRoot, resolveInside, timerWarning } from '../../src/index';
 import { cleanupTempDirs, makeChallengeBundle, tempDir } from '../helpers';
 
 afterAll(cleanupTempDirs);
 
-function openCore(clock?: () => Date): { core: RepoJudge; dataDir: string; assets: string } {
+function openCore(clock?: () => Date): { core: OaPractice; dataDir: string; assets: string } {
   const assets = tempDir('rj-assets-');
   makeChallengeBundle(path.join(assets, 'challenges'));
   const dataDir = tempDir('rj-data-');
-  return { core: RepoJudge.open({ dataDir, assetsDir: assets, clock }), dataDir, assets };
+  return { core: OaPractice.open({ dataDir, assetsDir: assets, clock }), dataDir, assets };
 }
 
 describe('path safety', () => {
@@ -61,7 +61,7 @@ describe('sessions and workspaces', () => {
     // A candidate commit is kept reachable after the reset.
     await core.git.run(ws, ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qam', 'wip']);
     const { backupRef } = await core.resetSession(session.id);
-    expect(backupRef).toMatch(/^refs\/repojudge\/backup\//);
+    expect(backupRef).toMatch(/^refs\/oa-practice\/backup\//);
     expect(fs.readFileSync(path.join(ws, 'demo/core.py'), 'utf8')).toContain('a - b');
     expect(fs.existsSync(path.join(ws, 'demo/extra.py'))).toBe(false);
     expect(await core.workspaces.changedFiles(ws)).toEqual([]);
@@ -69,15 +69,57 @@ describe('sessions and workspaces', () => {
     core.close();
   });
 
+  it('keeps workspaces created before the rename working', async () => {
+    const { core, dataDir, assets } = openCore();
+    const session = await core.startSession('demo-challenge', { type: 'practice' });
+    const ws = session.workspacePath;
+    // Recreate the old layout: the starter state only under refs/repojudge/starter.
+    const starter = await core.git.revParse(ws, STARTER_REF);
+    await core.git.run(ws, ['update-ref', LEGACY_STARTER_REF, starter!]);
+    await core.git.run(ws, ['update-ref', '-d', STARTER_REF]);
+    core.close();
+
+    const reopened = OaPractice.open({ dataDir, assetsDir: assets });
+    fs.writeFileSync(path.join(ws, 'demo/core.py'), 'def add(a, b):\n    return a + b\n');
+    expect(await reopened.workspaces.changedFiles(ws)).toEqual(['demo/core.py']);
+    expect(await reopened.git.revParse(ws, STARTER_REF)).toBe(starter);
+    await reopened.resetSession(session.id);
+    expect(fs.readFileSync(path.join(ws, 'demo/core.py'), 'utf8')).toContain('a - b');
+    reopened.close();
+  });
+
+  it('uses the data folder from before the rename when only that one exists', () => {
+    const saved = { current: process.env.OA_PRACTICE_HOME, legacy: process.env.REPOJUDGE_HOME };
+    delete process.env.OA_PRACTICE_HOME;
+    delete process.env.REPOJUDGE_HOME;
+    try {
+      const home = tempDir('rj-home-');
+      expect(resolveDataRoot(undefined, home)).toBe(path.join(home, '.oa-practice'));
+      fs.mkdirSync(path.join(home, '.repojudge'));
+      expect(resolveDataRoot(undefined, home)).toBe(path.join(home, '.repojudge'));
+      fs.mkdirSync(path.join(home, '.oa-practice'));
+      expect(resolveDataRoot(undefined, home)).toBe(path.join(home, '.oa-practice'));
+      process.env.REPOJUDGE_HOME = path.join(home, 'old-env');
+      expect(resolveDataRoot(undefined, home)).toBe(path.join(home, 'old-env'));
+      process.env.OA_PRACTICE_HOME = path.join(home, 'new-env');
+      expect(resolveDataRoot(undefined, home)).toBe(path.join(home, 'new-env'));
+    } finally {
+      for (const [key, value] of [['OA_PRACTICE_HOME', saved.current], ['REPOJUDGE_HOME', saved.legacy]] as const) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
+  });
+
   it('persists sessions across restarts and finds them by workspace path', async () => {
     const assets = tempDir('rj-assets-');
     makeChallengeBundle(path.join(assets, 'challenges'));
     const dataDir = tempDir('rj-data-');
-    let core = RepoJudge.open({ dataDir, assetsDir: assets });
+    let core = OaPractice.open({ dataDir, assetsDir: assets });
     const session = await core.startSession('demo-challenge', { type: 'timed', durationMinutes: 30 });
     core.close();
 
-    core = RepoJudge.open({ dataDir, assetsDir: assets });
+    core = OaPractice.open({ dataDir, assetsDir: assets });
     const restored = core.sessions.get(session.id);
     expect(restored.type).toBe('timed');
     expect(restored.durationSeconds).toBe(1800);

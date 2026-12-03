@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { RunnerAdapter } from '../execution/adapters';
-import { RepoJudgeError } from '../shared/errors';
+import { OaPracticeError } from '../shared/errors';
 import { copyTree, listFilesRecursive, removeTree, resolveInside } from '../shared/paths';
 import type { Challenge } from '../shared/types';
 
@@ -59,7 +59,7 @@ export function protectedStarterFiles(challenge: Challenge): string[] {
  *      pristine challenge bundle, and
  *   3. with the evaluation-only tests copied next to the visible tests.
  *
- * The staged copy lives in RepoJudge's tmp directory, outside every workspace, and is
+ * The staged copy lives in AI OA Practice's tmp directory, outside every workspace, and is
  * deleted by `cleanup()`. `overlayDir` is used by challenge verification to apply the
  * reference solution on top of the starter.
  */
@@ -96,7 +96,7 @@ export function stageForEvaluation(
       const visibleNames = new Set(listFilesRecursive(path.join(challenge.starterDir, challenge.visibleTestsRelDir)));
       for (const rel of listFilesRecursive(challenge.evaluationTestsDir)) {
         if (visibleNames.has(rel)) {
-          throw new RepoJudgeError('INVALID_MANIFEST', `Evaluation file "${rel}" of ${challenge.id} has the same name as a visible test file.`);
+          throw new OaPracticeError('INVALID_MANIFEST', `Evaluation file "${rel}" of ${challenge.id} has the same name as a visible test file.`);
         }
         const target = path.join(targetDir, rel);
         fs.mkdirSync(path.dirname(target), { recursive: true });

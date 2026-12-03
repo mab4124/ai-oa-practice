@@ -4,21 +4,21 @@ import {
   HINT_LEVELS,
   LANGUAGE_LABELS,
   RUNNER_PROFILES,
-  RepoJudgeError,
+  OaPracticeError,
   detectProfile,
   formatDuration,
   summarizeResult,
   type AssessmentReport,
   type HintLevel,
-  type RepoJudge,
+  type OaPractice,
   type RunnerProfile,
   type Session,
   type TutorRequestKind,
-} from '@repojudge/core';
+} from '@ai-oa-practice/core';
 import { color, print, printError, printExecutionResult, table } from './output';
 
 export interface Context {
-  core: RepoJudge;
+  core: OaPractice;
   json: boolean;
   positionals: string[];
   values: Record<string, string | boolean | string[] | undefined>;
@@ -36,7 +36,7 @@ function flag(ctx: Context, name: string): boolean {
 async function confirm(ctx: Context, question: string): Promise<boolean> {
   if (flag(ctx, 'yes')) return true;
   if (!process.stdin.isTTY) {
-    throw new RepoJudgeError('INVALID_INPUT', `${question} Re-run with --yes to confirm.`);
+    throw new OaPracticeError('INVALID_INPUT', `${question} Re-run with --yes to confirm.`);
   }
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   try {
@@ -55,7 +55,7 @@ export function resolveSession(ctx: Context): Session {
   if (here) return here;
   const active = ctx.core.sessions.list().find((s) => s.status === 'active');
   if (!active) {
-    throw new RepoJudgeError('SESSION_NOT_FOUND', 'No active session.', { hint: 'Start one with "repojudge start <challenge-id>", or pass --session <id>.' });
+    throw new OaPracticeError('SESSION_NOT_FOUND', 'No active session.', { hint: 'Start one with "oa-practice start <challenge-id>", or pass --session <id>.' });
   }
   if (!ctx.json) printError(color.dim(`Using the most recent active session: ${active.id}`));
   return active;
@@ -70,7 +70,7 @@ function describeSession(ctx: Context, session: Session): string {
 
 export async function cmdStart(ctx: Context): Promise<number> {
   const id = ctx.positionals[0];
-  if (!id) throw new RepoJudgeError('INVALID_INPUT', 'Usage: repojudge start <challenge-id> [--timed [--minutes N]] [--ai | --no-ai]');
+  if (!id) throw new OaPracticeError('INVALID_INPUT', 'Usage: oa-practice start <challenge-id> [--timed [--minutes N]] [--ai | --no-ai]');
   const timed = flag(ctx, 'timed');
   const minutes = str(ctx, 'minutes');
   const aiEnabled = flag(ctx, 'ai') ? true : flag(ctx, 'no-ai') ? false : undefined;
@@ -90,20 +90,20 @@ export async function cmdStart(ctx: Context): Promise<number> {
   print();
   print('Open the workspace in VS Code with:');
   print(`  code "${session.workspacePath}"`);
-  print('Run the visible tests from inside it with "repojudge test", and submit with "repojudge submit".');
+  print('Run the visible tests from inside it with "oa-practice test", and submit with "oa-practice submit".');
   return 0;
 }
 
 export async function cmdSessions(ctx: Context): Promise<number> {
   const sub = ctx.positionals[0] ?? 'list';
-  if (sub !== 'list') throw new RepoJudgeError('INVALID_INPUT', 'Usage: repojudge sessions list');
+  if (sub !== 'list') throw new OaPracticeError('INVALID_INPUT', 'Usage: oa-practice sessions list');
   const sessions = ctx.core.sessions.list();
   if (ctx.json) {
     print(JSON.stringify(sessions, null, 2));
     return 0;
   }
   if (sessions.length === 0) {
-    print('No sessions yet. Start one with "repojudge start <challenge-id>".');
+    print('No sessions yet. Start one with "oa-practice start <challenge-id>".');
     return 0;
   }
   print(
@@ -181,7 +181,7 @@ export async function cmdSubmit(ctx: Context): Promise<number> {
 
 export async function cmdReset(ctx: Context): Promise<number> {
   const session = resolveSession(ctx);
-  if (!(await confirm(ctx, `Reset the workspace of ${session.id} to the starter state? Uncommitted changes are lost (commits are kept under refs/repojudge/backup).`))) return 1;
+  if (!(await confirm(ctx, `Reset the workspace of ${session.id} to the starter state? Uncommitted changes are lost (commits are kept under refs/oa-practice/backup).`))) return 1;
   const { backupRef } = await ctx.core.resetSession(session.id);
   print(color.green('Workspace reset to the starter state.'));
   if (backupRef) print(`Your previous commits are reachable at ${backupRef}.`);
@@ -214,11 +214,11 @@ function importOptions(ctx: Context, sourceDir?: string): { title: string; descr
   const detected = sourceDir ? detectProfile(sourceDir) : {};
   const profile = (str(ctx, 'profile') ?? detected.profile) as RunnerProfile | undefined;
   if (!profile || !(RUNNER_PROFILES as readonly string[]).includes(profile)) {
-    throw new RepoJudgeError('INVALID_INPUT', `Choose a test profile with --profile (${RUNNER_PROFILES.join(', ')}).`);
+    throw new OaPracticeError('INVALID_INPUT', `Choose a test profile with --profile (${RUNNER_PROFILES.join(', ')}).`);
   }
   const description = str(ctx, 'description');
   const title = str(ctx, 'title');
-  if (!title || !description) throw new RepoJudgeError('INVALID_INPUT', 'Provide --title "<title>" and --description "<what the task is>".');
+  if (!title || !description) throw new OaPracticeError('INVALID_INPUT', 'Provide --title "<title>" and --description "<what the task is>".');
   return { title, description, profile, testsDir: str(ctx, 'tests') ?? detected.testsDir ?? 'tests' };
 }
 
@@ -228,34 +228,34 @@ export async function cmdImport(ctx: Context): Promise<number> {
   print(color.green(`Imported ${dir} as challenge ${challenge.id}. The original repository was not modified.`));
   print(color.yellow('Its build scripts and tests will execute inside the sandbox when you run them; you will be asked to confirm first.'));
   print('Dependencies are not installed automatically: only what is already in the repository and the execution image is available.');
-  print(`Start practising with: repojudge start ${challenge.id}`);
+  print(`Start practising with: oa-practice start ${challenge.id}`);
   return 0;
 }
 
 export async function cmdGithub(ctx: Context): Promise<number> {
   const [sub, url] = ctx.positionals;
   if (sub !== 'import' || !url) {
-    throw new RepoJudgeError('INVALID_INPUT', 'Usage: repojudge github import <https://github.com/owner/repo> [--ref <branch|tag|commit>] --title "..." --description "..." [--profile <profile>] [--tests <dir>]');
+    throw new OaPracticeError('INVALID_INPUT', 'Usage: oa-practice github import <https://github.com/owner/repo> [--ref <branch|tag|commit>] --title "..." --description "..." [--profile <profile>] [--tests <dir>]');
   }
   const title = str(ctx, 'title');
   const description = str(ctx, 'description');
-  if (!title || !description) throw new RepoJudgeError('INVALID_INPUT', 'Provide --title "<title>" and --description "<what the task is>".');
+  if (!title || !description) throw new OaPracticeError('INVALID_INPUT', 'Provide --title "<title>" and --description "<what the task is>".');
   const profile = str(ctx, 'profile') as RunnerProfile | undefined;
   if (profile && !(RUNNER_PROFILES as readonly string[]).includes(profile)) {
-    throw new RepoJudgeError('INVALID_INPUT', `Unknown profile "${profile}". Use one of: ${RUNNER_PROFILES.join(', ')}.`);
+    throw new OaPracticeError('INVALID_INPUT', `Unknown profile "${profile}". Use one of: ${RUNNER_PROFILES.join(', ')}.`);
   }
   if (!ctx.json) print(color.dim(`Cloning ${url} with your system git (existing Git credentials are used for private repositories)...`));
   const challenge = await ctx.core.importGitHub(url, str(ctx, 'ref'), { title, description, profile, testsDir: str(ctx, 'tests') });
   print(color.green(`Imported as challenge ${challenge.id} (${LANGUAGE_LABELS[challenge.language]}).`));
   print(color.yellow('Running its tests executes code from that repository inside the sandbox. You will be asked to confirm before the first run.'));
   print('Dependencies are not installed automatically: only what is in the repository and the execution image is available.');
-  print(`Start practising with: repojudge start ${challenge.id}`);
+  print(`Start practising with: oa-practice start ${challenge.id}`);
   return 0;
 }
 
 export async function cmdTrust(ctx: Context): Promise<number> {
   const id = ctx.positionals[0];
-  if (!id) throw new RepoJudgeError('INVALID_INPUT', 'Usage: repojudge trust <challenge-id>');
+  if (!id) throw new OaPracticeError('INVALID_INPUT', 'Usage: oa-practice trust <challenge-id>');
   ctx.core.trustChallenge(id);
   print(`Marked ${id} as trusted.`);
   return 0;
@@ -273,7 +273,7 @@ export async function cmdAi(ctx: Context): Promise<number> {
     print(`AI tutor:  ${status.enabled ? 'enabled' : 'disabled in settings'}`);
     print(`Endpoint:  ${status.endpoint}`);
     print(`Ollama:    ${status.reachable ? color.green(`running (version ${status.version ?? 'unknown'})`) : color.yellow(`not reachable - ${status.reason ?? ''}`)}`);
-    print(`Model:     ${status.selectedModel || color.yellow('none selected (repojudge ai use <model>)')}`);
+    print(`Model:     ${status.selectedModel || color.yellow('none selected (oa-practice ai use <model>)')}`);
     if (status.reachable) print(`Installed: ${status.models.map((m) => m.name).join(', ') || 'no models - install one with "ollama pull <model>"'}`);
     return 0;
   }
@@ -286,10 +286,10 @@ export async function cmdAi(ctx: Context): Promise<number> {
   }
   if (sub === 'use') {
     const model = rest[0];
-    if (!model) throw new RepoJudgeError('INVALID_INPUT', 'Usage: repojudge ai use <model>');
+    if (!model) throw new OaPracticeError('INVALID_INPUT', 'Usage: oa-practice ai use <model>');
     const installed = await core.ollama().listModels().catch(() => []);
     if (installed.length > 0 && !installed.some((m) => m.name === model)) {
-      throw new RepoJudgeError('AI_MODEL_MISSING', `"${model}" is not installed. Installed: ${installed.map((m) => m.name).join(', ')}`);
+      throw new OaPracticeError('AI_MODEL_MISSING', `"${model}" is not installed. Installed: ${installed.map((m) => m.name).join(', ')}`);
     }
     core.saveSettings({ ai: { model } });
     print(`The tutor will use ${model}.`);
@@ -304,7 +304,7 @@ export async function cmdAi(ctx: Context): Promise<number> {
     if (sub === 'hint') {
       kind = 'hint';
       hintLevel = (Number(rest[0]) || tutor.nextHintLevel()) as HintLevel | undefined;
-      if (!hintLevel) throw new RepoJudgeError('INVALID_INPUT', 'All four hint levels have been used for this session.');
+      if (!hintLevel) throw new OaPracticeError('INVALID_INPUT', 'All four hint levels have been used for this session.');
       question = '';
       print(color.dim(`Hint level ${hintLevel}: ${HINT_LEVELS[hintLevel].name}`));
     } else if (sub === 'explain') {
@@ -320,7 +320,7 @@ export async function cmdAi(ctx: Context): Promise<number> {
     }
     return 0;
   }
-  throw new RepoJudgeError('INVALID_INPUT', `Unknown ai command "${sub}". Use status, models, use, ask, hint, explain or review.`);
+  throw new OaPracticeError('INVALID_INPUT', `Unknown ai command "${sub}". Use status, models, use, ask, hint, explain or review.`);
 }
 
 export function describeChallengeLine(c: { id: string; title: string; language: keyof typeof LANGUAGE_LABELS; difficulty: string; category: keyof typeof CATEGORY_LABELS }): string {

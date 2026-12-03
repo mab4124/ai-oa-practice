@@ -9,11 +9,11 @@ npm run setup            # bundle, migrate the database, build images, doctor
 
 Open the repository in VS Code and press **F5**:
 
-- **Run RepoJudge Extension** uses your normal data directory (`~/.repojudge`).
-- **Run RepoJudge Extension (isolated data dir)** uses `.repojudge-dev/` in the repository.
+- **Run AI OA Practice Extension** uses your normal data directory (`~/.oa-practice`).
+- **Run AI OA Practice Extension (isolated data dir)** uses `.oa-practice-dev/` in the repository.
 
-Both run the `repojudge: bundle` task first. For live rebuilding run the
-`repojudge: watch` task (or `npm run watch`) and reload the Extension Development Host
+Both run the `oa-practice: bundle` task first. For live rebuilding run the
+`oa-practice: watch` task (or `npm run watch`) and reload the Extension Development Host
 window (**Developer: Reload Window**).
 
 In development the extension reads challenges and Dockerfiles from the repository root;
@@ -33,7 +33,7 @@ the packaged VSIX reads them from its `bundled/` folder.
 | `npm run docker:build` | build the three execution images |
 | `npm run db:migrate` | create or upgrade the database |
 | `npm run doctor` | dependency diagnostics |
-| `npm run package` | production bundle, assets, `repojudge-<version>.vsix` |
+| `npm run package` | production bundle, assets, `ai-oa-practice-<version>.vsix` |
 | `npm run verify:vsix` | install the VSIX into a clean VS Code profile and run the extension tests against the installed copy |
 | `npm run setup` | first-time local setup |
 
@@ -62,13 +62,13 @@ and runs `vsce package --no-dependencies` (the bundle is self-contained). The VS
 `dist/extension.js`, `dist/node-sqlite3-wasm.wasm`, `media/`, `resources/` and `bundled/`.
 
 ```bash
-code --install-extension ./repojudge-0.2.0.vsix
+code --install-extension ./ai-oa-practice-0.2.0.vsix
 ```
 
 ## Conventions
 
 - Core code never imports `vscode` and never writes to the console; hosts pass a `Logger`.
-- Every anticipated failure is a `RepoJudgeError` with a `code` and, where possible, a
+- Every anticipated failure is a `OaPracticeError` with a `code` and, where possible, a
   `hint` the UI shows to the user.
 - Processes are spawned with argument arrays (`runProcess`), never through a shell.
 - Paths from manifests, users or the model go through `resolveInside`.

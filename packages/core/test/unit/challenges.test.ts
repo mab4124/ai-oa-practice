@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { ChallengeCatalog, loadChallenge, parseManifestText, RepoJudgeError } from '../../src/index';
+import { ChallengeCatalog, loadChallenge, parseManifestText, OaPracticeError } from '../../src/index';
 import { REPO_ROOT, cleanupTempDirs, makeChallengeBundle, tempDir } from '../helpers';
 
 afterAll(cleanupTempDirs);
@@ -17,7 +17,7 @@ describe('challenge manifests', () => {
 
   it('rejects unknown keys, so a manifest cannot smuggle in a command', () => {
     expect(() => parseManifestText(`${VALID}\ncommand: rm -rf /\n`, 'x.yaml')).toThrow(/command/);
-    expect(() => parseManifestText(VALID.replace('profile: python-pytest', 'profile: python-pytest\n  command: "curl evil"'), 'x.yaml')).toThrow(RepoJudgeError);
+    expect(() => parseManifestText(VALID.replace('profile: python-pytest', 'profile: python-pytest\n  command: "curl evil"'), 'x.yaml')).toThrow(OaPracticeError);
   });
 
   it('only accepts allowlisted runner profiles that match the language', () => {
@@ -32,7 +32,7 @@ describe('challenge manifests', () => {
   });
 
   it('refuses file writes in the AI policy', () => {
-    expect(() => parseManifestText(VALID.replace('allow_file_writes: false', 'allow_file_writes: true'), 'x.yaml')).toThrow(RepoJudgeError);
+    expect(() => parseManifestText(VALID.replace('allow_file_writes: false', 'allow_file_writes: true'), 'x.yaml')).toThrow(OaPracticeError);
   });
 
   it('requires evaluation and solution assets to live outside the starter', () => {

@@ -5,7 +5,7 @@ import {
   detectProfile,
   doctorProblems,
   errorMessage,
-  isRepoJudgeError,
+  isOaPracticeError,
   summarizeResult,
   type Challenge,
   type ExecutionResult,
@@ -13,7 +13,7 @@ import {
   type DockerStatus,
   type DoctorReport,
   type Session,
-} from '@repojudge/core';
+} from '@ai-oa-practice/core';
 import { notifyDoctorProblems, pickDoctorProblem, runDoctorFix } from './doctorFixes';
 import type { DockerStatusBar } from './dockerStatusBar';
 import type { Host } from './host';
@@ -22,7 +22,7 @@ import { ChallengeTreeProvider, pickChallenge, promptFilter } from './views/chal
 import { openReportPanel } from './views/resultsView';
 import type { TutorViewProvider } from './views/tutorView';
 
-export const STARTER_SCHEME = 'repojudge-starter';
+export const STARTER_SCHEME = 'oa-practice-starter';
 
 /** Read-only documents with a file's content in the starter state, for native diffs. */
 export class StarterContentProvider implements vscode.TextDocumentContentProvider {
@@ -47,7 +47,7 @@ async function notifyDockerUnavailable(status: DockerStatus, prefix: string): Pr
   const buttons = status.problem === 'not-installed' ? ['Download Docker', 'Retry'] : ['Retry'];
   const message = `${prefix}: ${status.reason ?? 'Docker is unavailable.'}${status.hint ? ` ${status.hint}` : ''}`;
   const choice = await vscode.window.showWarningMessage(message, ...buttons);
-  if (choice === 'Retry') await vscode.commands.executeCommand('repojudge.checkDocker');
+  if (choice === 'Retry') await vscode.commands.executeCommand('oaPractice.checkDocker');
   if (choice === 'Download Docker') await runDoctorFix('open-docker-download');
 }
 
@@ -59,7 +59,7 @@ async function openWorkspace(host: Host, session: Session, forceNew?: boolean): 
   }
   let newWindow = forceNew;
   if (newWindow === undefined) {
-    const preference = vscode.workspace.getConfiguration('repojudge').get<string>('openInNewWindow', 'ask');
+    const preference = vscode.workspace.getConfiguration('oa-practice').get<string>('openInNewWindow', 'ask');
     if (preference === 'always') newWindow = true;
     else if (preference === 'never' || !vscode.workspace.workspaceFolders?.length) newWindow = false;
     else {
@@ -75,7 +75,7 @@ async function openWorkspace(host: Host, session: Session, forceNew?: boolean): 
 async function confirmExecution(host: Host, challenge: Challenge | undefined): Promise<boolean> {
   if (!vscode.workspace.isTrusted) {
     const choice = await vscode.window.showWarningMessage(
-      'This VS Code workspace is not trusted. Running the tests executes the repository\'s code (inside the RepoJudge Docker sandbox).',
+      'This VS Code workspace is not trusted. Running the tests executes the repository\'s code (inside the AI OA Practice Docker sandbox).',
       { modal: true },
       'Run Anyway',
     );
@@ -83,11 +83,11 @@ async function confirmExecution(host: Host, challenge: Challenge | undefined): P
   }
   if (challenge && !host.core.isTrusted(challenge)) {
     const choice = await vscode.window.showWarningMessage(
-      `"${challenge.title}" was imported from outside RepoJudge.`,
+      `"${challenge.title}" was imported from outside AI OA Practice.`,
       {
         modal: true,
         detail:
-          'Running its tests executes its build scripts and test code. RepoJudge runs them in a network-less Docker container with resource limits, but Docker is not a perfect security boundary. Dependencies are not installed automatically.',
+          'Running its tests executes its build scripts and test code. AI OA Practice runs them in a network-less Docker container with resource limits, but Docker is not a perfect security boundary. Dependencies are not installed automatically.',
       },
       'I Trust This Repository',
     );
@@ -109,7 +109,7 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Deps): 
         try {
           return await handler(...args);
         } catch (error) {
-          host.showError('RepoJudge', error);
+          host.showError('AI OA Practice', error);
           return undefined;
         }
       }),
@@ -118,7 +118,7 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Deps): 
 
   const requireSession = (): Session => {
     const session = host.currentSession;
-    if (!session) throw new Error('No RepoJudge session is open in this window. Start a challenge from the RepoJudge view first.');
+    if (!session) throw new Error('No AI OA Practice session is open in this window. Start a challenge from the AI OA Practice view first.');
     return session;
   };
 
@@ -157,35 +157,35 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Deps): 
     return session;
   };
 
-  register('repojudge.refreshChallenges', () => challenges.refresh(true));
-  register('repojudge.filterChallenges', () => promptFilter(challenges));
-  register('repojudge.clearFilters', () => challenges.setFilter({}));
-  register('repojudge.openChallenge', (arg) => startSession(arg, 'practice'));
-  register('repojudge.startPractice', (arg, options) => startSession(arg, 'practice', (options as { open?: boolean }) ?? {}));
-  register('repojudge.startTimed', (arg, options) => startSession(arg, 'timed', (options as { open?: boolean; minutes?: number; aiEnabled?: boolean }) ?? {}));
+  register('oaPractice.refreshChallenges', () => challenges.refresh(true));
+  register('oaPractice.filterChallenges', () => promptFilter(challenges));
+  register('oaPractice.clearFilters', () => challenges.setFilter({}));
+  register('oaPractice.openChallenge', (arg) => startSession(arg, 'practice'));
+  register('oaPractice.startPractice', (arg, options) => startSession(arg, 'practice', (options as { open?: boolean }) ?? {}));
+  register('oaPractice.startTimed', (arg, options) => startSession(arg, 'timed', (options as { open?: boolean; minutes?: number; aiEnabled?: boolean }) ?? {}));
 
-  register('repojudge.showChallengeDetails', async (arg) => {
+  register('oaPractice.showChallengeDetails', async (arg) => {
     const challenge = await pickChallenge(host, arg);
     return challenge ? deps.details.show(challenge.id) : undefined;
   });
 
-  register('repojudge.viewRequirements', async (arg) => {
+  register('oaPractice.viewRequirements', async (arg) => {
     const challenge = await pickChallenge(host, arg);
     if (!challenge) return;
     await vscode.commands.executeCommand('markdown.showPreview', vscode.Uri.file(challenge.descriptionPath));
   });
 
-  register('repojudge.showSession', async () => {
-    await vscode.commands.executeCommand('repojudge.session.focus');
+  register('oaPractice.showSession', async () => {
+    await vscode.commands.executeCommand('oaPractice.session.focus');
   });
 
-  register('repojudge.openWorkspace', async (arg) => {
+  register('oaPractice.openWorkspace', async (arg) => {
     const session = typeof arg === 'string' ? core.sessions.get(arg) : (arg as Session | undefined) ?? requireSession();
     if (!core.sessions.workspaceExists(session)) throw new Error(`The workspace for this session no longer exists: ${session.workspacePath}`);
     await openWorkspace(host, session);
   });
 
-  register('repojudge.resetWorkspace', async (arg) => {
+  register('oaPractice.resetWorkspace', async (arg) => {
     let session: Session | undefined;
     if (typeof arg === 'string') session = core.sessions.get(arg);
     else if (arg && typeof arg === 'object' && 'challenge' in arg) {
@@ -199,7 +199,7 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Deps): 
     else session = requireSession();
     const choice = await vscode.window.showWarningMessage(
       `Reset "${session.challengeTitle}" to the starter state?`,
-      { modal: true, detail: 'Uncommitted changes are discarded. Commits you made stay reachable under refs/repojudge/backup/. The original challenge is not affected.' },
+      { modal: true, detail: 'Uncommitted changes are discarded. Commits you made stay reachable under refs/oa-practice/backup/. The original challenge is not affected.' },
       'Reset Workspace',
     );
     if (choice !== 'Reset Workspace') return;
@@ -214,7 +214,7 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Deps): 
     // Check Docker first, so an unavailable engine is reported plainly instead of as a failed run.
     const docker = await deps.docker.check();
     if (!docker.available) {
-      void notifyDockerUnavailable(docker, 'RepoJudge cannot run the tests');
+      void notifyDockerUnavailable(docker, 'AI OA Practice cannot run the tests');
       return undefined;
     }
     const challenge = core.challengeFor(session);
@@ -224,7 +224,7 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Deps): 
     token?.onCancellationRequested(() => controller.abort());
     host.channels.execution.appendLine(`\n=== ${new Date().toLocaleTimeString()} visible tests for ${session.challengeTitle} ===`);
     const result = await vscode.window.withProgress(
-      { location: vscode.ProgressLocation.Window, title: 'RepoJudge: running tests in Docker' },
+      { location: vscode.ProgressLocation.Window, title: 'AI OA Practice: running tests in Docker' },
       () => core.runTests(session.id, { files, signal: controller.signal, onOutput: (line) => host.channels.execution.appendLine(line) }),
     );
     host.channels.execution.appendLine(`=== ${summarizeResult(result)} ===`);
@@ -232,20 +232,20 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Deps): 
       // Docker may have stopped during the run; keep the status bar accurate.
       void deps.docker.check();
       const pick = await vscode.window.showErrorMessage(`Tests could not run: ${result.infrastructureMessage}`, 'Run Doctor', 'Build Images');
-      if (pick === 'Run Doctor') void vscode.commands.executeCommand('repojudge.doctor');
-      if (pick === 'Build Images') void vscode.commands.executeCommand('repojudge.buildImages');
+      if (pick === 'Run Doctor') void vscode.commands.executeCommand('oaPractice.doctor');
+      if (pick === 'Build Images') void vscode.commands.executeCommand('oaPractice.buildImages');
     }
     host.recordedResults(session.id);
     return result;
   };
 
-  register('repojudge.runTests', async () => {
+  register('oaPractice.runTests', async () => {
     const result = await runTests(undefined);
     if (!result || result.status === 'infrastructure-error') return result;
     const message = summarizeResult(result);
-    if (result.status === 'passed') void vscode.window.showInformationMessage(`RepoJudge: ${message}`);
+    if (result.status === 'passed') void vscode.window.showInformationMessage(`AI OA Practice: ${message}`);
     else
-      void vscode.window.showWarningMessage(`RepoJudge: ${message}`, 'Show Test Results', 'Show Output').then((choice) => {
+      void vscode.window.showWarningMessage(`AI OA Practice: ${message}`, 'Show Test Results', 'Show Output').then((choice) => {
         if (choice === 'Show Test Results') void vscode.commands.executeCommand('workbench.view.testing.focus');
         if (choice === 'Show Output') host.channels.execution.show(true);
       });
@@ -267,22 +267,22 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Deps): 
     await vscode.workspace.saveAll(false);
     host.channels.execution.appendLine(`\n=== ${new Date().toLocaleTimeString()} submission ${options.reason ?? ''} ===`);
     try {
-      const report = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'RepoJudge: evaluating your submission...' }, (progress) =>
+      const report = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'AI OA Practice: evaluating your submission...' }, (progress) =>
         core.submit(session.id, {
           onPhase: (phase) => progress.report({ message: phase === 'snapshot' ? 'recording your changes' : phase === 'evaluate' ? 'running all tests in Docker' : 'scoring' }),
         }),
       );
       host.recordedResults(session.id);
       openReportPanel(host, report);
-      void vscode.window.showInformationMessage(`RepoJudge: score ${report.score}/100 - ${report.passed ? 'passed' : 'not passed'}.`);
+      void vscode.window.showInformationMessage(`AI OA Practice: score ${report.score}/100 - ${report.passed ? 'passed' : 'not passed'}.`);
     } catch (error) {
       host.showError('Submission failed', error);
     }
   };
 
-  register('repojudge.submit', async (arg) => submit(typeof arg === 'string' ? arg : requireSession().id, { confirm: true }));
+  register('oaPractice.submit', async (arg) => submit(typeof arg === 'string' ? arg : requireSession().id, { confirm: true }));
 
-  register('repojudge.openReport', async (arg) => {
+  register('oaPractice.openReport', async (arg) => {
     const sessionId = typeof arg === 'string' ? arg : requireSession().id;
     const report = core.latestReport(sessionId);
     if (!report) {
@@ -292,7 +292,7 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Deps): 
     openReportPanel(host, report);
   });
 
-  register('repojudge.openChangedFileDiff', async (arg) => {
+  register('oaPractice.openChangedFileDiff', async (arg) => {
     const session = requireSession();
     const rel = String(arg);
     const left = vscode.Uri.from({ scheme: STARTER_SCHEME, authority: session.id, path: `/${rel}` });
@@ -300,7 +300,7 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Deps): 
     await vscode.commands.executeCommand('vscode.diff', left, right, `${rel} (starter ↔ yours)`);
   });
 
-  register('repojudge.showChanges', async () => {
+  register('oaPractice.showChanges', async () => {
     const session = requireSession();
     const files = await core.sessions.refreshChangedFiles(session.id);
     host.refreshSession();
@@ -309,20 +309,20 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Deps): 
       return;
     }
     const picked = await vscode.window.showQuickPick(files, { placeHolder: 'Changed files (compared with the starter state)' });
-    if (picked) await vscode.commands.executeCommand('repojudge.openChangedFileDiff', picked);
+    if (picked) await vscode.commands.executeCommand('oaPractice.openChangedFileDiff', picked);
   });
 
-  register('repojudge.getStarted', async () => {
-    await vscode.commands.executeCommand('workbench.action.openWalkthrough', `${context.extension.id}#repojudge.getStarted`, false);
+  register('oaPractice.getStarted', async () => {
+    await vscode.commands.executeCommand('workbench.action.openWalkthrough', `${context.extension.id}#oaPractice.getStarted`, false);
   });
 
   const checkDependencies = (): Promise<DoctorReport> =>
-    Promise.resolve(vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'RepoJudge: checking dependencies...' }, () => core.doctor()));
+    Promise.resolve(vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'AI OA Practice: checking dependencies...' }, () => core.doctor()));
 
-  register('repojudge.doctor', async () => {
+  register('oaPractice.doctor', async () => {
     const report = await checkDependencies();
     const out = host.channels.main;
-    out.appendLine('\n=== RepoJudge doctor ===');
+    out.appendLine('\n=== AI OA Practice doctor ===');
     for (const check of report.checks) {
       out.appendLine(`${check.status.toUpperCase().padEnd(7)} ${check.label}: ${check.detail}${check.affects ? ` (affects: ${check.affects})` : ''}`);
       if (check.hint) out.appendLine(`        ${check.hint}`);
@@ -334,46 +334,46 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Deps): 
     return report;
   });
 
-  register('repojudge.checkDocker', async () => {
+  register('oaPractice.checkDocker', async () => {
     const status = await deps.docker.check();
-    if (status.available) void vscode.window.showInformationMessage(status.version ? `RepoJudge: Docker ${status.version} is running.` : 'RepoJudge: Docker is running.');
-    else void notifyDockerUnavailable(status, 'RepoJudge');
+    if (status.available) void vscode.window.showInformationMessage(status.version ? `AI OA Practice: Docker ${status.version} is running.` : 'AI OA Practice: Docker is running.');
+    else void notifyDockerUnavailable(status, 'AI OA Practice');
     return status;
   });
 
-  register('repojudge.fixProblems', async () => {
+  register('oaPractice.fixProblems', async () => {
     const report = await checkDependencies();
     await pickDoctorProblem(doctorProblems(report));
   });
 
-  register('repojudge.buildImages', async () => {
+  register('oaPractice.buildImages', async () => {
     const choice = await vscode.window.showInformationMessage(
-      'Build the RepoJudge execution images?',
+      'Build the AI OA Practice execution images?',
       { modal: true, detail: 'This downloads base images for C++, Python and Node.js (about 1 GB) and needs network access once. Test runs afterwards work offline.' },
       'Build',
     );
     if (choice !== 'Build') return;
-    await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'RepoJudge: building execution images', cancellable: false }, (progress) =>
+    await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'AI OA Practice: building execution images', cancellable: false }, (progress) =>
       core.buildImages(undefined, (profile, line) => {
         host.channels.execution.appendLine(`[${profile}] ${line}`);
         progress.report({ message: profile });
       }),
     );
-    void vscode.window.showInformationMessage('RepoJudge execution images are ready.');
+    void vscode.window.showInformationMessage('AI OA Practice execution images are ready.');
   });
 
-  register('repojudge.selectModel', async () => {
+  register('oaPractice.selectModel', async () => {
     let models;
     try {
       models = await core.ollama().listModels();
     } catch (error) {
       const pick = await vscode.window.showErrorMessage(`Ollama is not reachable: ${errorMessage(error)}`, 'Setup Guide');
-      if (pick) void vscode.commands.executeCommand('repojudge.ollamaSetup');
+      if (pick) void vscode.commands.executeCommand('oaPractice.ollamaSetup');
       return;
     }
     if (models.length === 0) {
-      const pick = await vscode.window.showWarningMessage('No Ollama models are installed. RepoJudge never downloads models by itself.', 'Setup Guide');
-      if (pick) void vscode.commands.executeCommand('repojudge.ollamaSetup');
+      const pick = await vscode.window.showWarningMessage('No Ollama models are installed. AI OA Practice never downloads models by itself.', 'Setup Guide');
+      if (pick) void vscode.commands.executeCommand('oaPractice.ollamaSetup');
       return;
     }
     const current = core.settings.ai.model;
@@ -382,20 +382,20 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Deps): 
       { placeHolder: 'Choose the model the tutor should use' },
     );
     if (!picked) return;
-    await vscode.workspace.getConfiguration('repojudge').update('ai.model', picked.name, vscode.ConfigurationTarget.Global);
+    await vscode.workspace.getConfiguration('oa-practice').update('ai.model', picked.name, vscode.ConfigurationTarget.Global);
     core.setSettingsOverride({ ...core.settings, ai: { ...core.settings.ai, model: picked.name } });
     tutor.postState();
-    void vscode.window.showInformationMessage(`The RepoJudge tutor will use ${picked.name}.`);
+    void vscode.window.showInformationMessage(`The AI OA Practice tutor will use ${picked.name}.`);
   });
 
-  register('repojudge.ollamaSetup', async () => {
+  register('oaPractice.ollamaSetup', async () => {
     const guide = path.join(core.assetsDir, 'docs', 'OLLAMA_SETUP.md');
     const uri = vscode.Uri.file(guide);
     try {
       await vscode.workspace.fs.stat(uri);
       await vscode.commands.executeCommand('markdown.showPreview', uri);
     } catch {
-      void vscode.window.showInformationMessage('Install Ollama from https://ollama.com, run "ollama pull <model>" for a model that fits your hardware, then run "RepoJudge: Select AI Model".');
+      void vscode.window.showInformationMessage('Install Ollama from https://ollama.com, run "ollama pull <model>" for a model that fits your hardware, then run "AI OA Practice: Select AI Model".');
     }
   });
 
@@ -424,33 +424,33 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Deps): 
   const afterImport = async (challenge: Challenge): Promise<void> => {
     challenges.refresh();
     const choice = await vscode.window.showInformationMessage(
-      `Imported "${challenge.title}". RepoJudge made a separate copy; your original repository is unchanged.`,
+      `Imported "${challenge.title}". AI OA Practice made a separate copy; your original repository is unchanged.`,
       { detail: 'Its tests run inside the Docker sandbox after you confirm that you trust it. Dependencies are not installed automatically - only what the repository contains and the execution image provides is available.' },
       'Start Practice',
     );
     if (choice) await startSession(challenge.id, 'practice');
   };
 
-  register('repojudge.startFromWorkspace', async () => {
+  register('oaPractice.startFromWorkspace', async () => {
     const folder = vscode.workspace.workspaceFolders?.[0];
     if (!folder) throw new Error('Open the repository you want to practise on first.');
-    if (host.currentSession) throw new Error('This window already contains a RepoJudge workspace. Open the original repository instead.');
+    if (host.currentSession) throw new Error('This window already contains a AI OA Practice workspace. Open the original repository instead.');
     const details = await collectImportDetails(folder.uri.fsPath);
     if (!details?.profile || !details.testsDir) return;
-    const challenge = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'RepoJudge: copying the repository...' }, () =>
+    const challenge = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'AI OA Practice: copying the repository...' }, () =>
       core.importLocal(folder.uri.fsPath, { ...details, profile: details.profile!, testsDir: details.testsDir! }),
     );
     await afterImport(challenge);
   });
 
-  register('repojudge.importGitHub', async () => {
+  register('oaPractice.importGitHub', async () => {
     const url = await vscode.window.showInputBox({ title: 'Import from GitHub', prompt: 'Repository URL', placeHolder: 'https://github.com/owner/repository' });
     if (!url) return;
     const ref = await vscode.window.showInputBox({ title: 'Branch, tag or commit', prompt: 'Leave empty for the default branch' });
     if (ref === undefined) return;
     const details = await collectImportDetails();
     if (!details) return;
-    const challenge = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'RepoJudge: cloning with your system git...' }, () =>
+    const challenge = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'AI OA Practice: cloning with your system git...' }, () =>
       core.importGitHub(url.trim(), ref.trim() || undefined, details),
     );
     await afterImport(challenge);
@@ -470,9 +470,9 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Deps): 
     };
   };
 
-  register('repojudge.ai.explainRepository', () => tutor.ask({ kind: 'repository-explanation' }, 'Explain how this repository works.'));
+  register('oaPractice.ai.explainRepository', () => tutor.ask({ kind: 'repository-explanation' }, 'Explain how this repository works.'));
 
-  register('repojudge.ai.explainSelection', async () => {
+  register('oaPractice.ai.explainSelection', async () => {
     const ctx = editorContext();
     if (!ctx?.text.trim()) throw new Error('Select some code in a file of the session workspace first.');
     const question = await vscode.window.showInputBox({ prompt: 'What would you like to know? (optional)', placeHolder: 'What does this do? Why is it needed? What is its complexity?' });
@@ -480,7 +480,7 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Deps): 
     await tutor.ask({ kind: 'code-explanation', question: question || undefined, selection: { path: ctx.path, startLine: ctx.startLine, endLine: ctx.endLine, text: ctx.text }, focusPaths: ctx.path ? [ctx.path] : [] }, `Explain ${ctx.path}:${ctx.startLine}-${ctx.endLine}`);
   });
 
-  register('repojudge.ai.explainFunction', async () => {
+  register('oaPractice.ai.explainFunction', async () => {
     const editor = vscode.window.activeTextEditor;
     if (!editor || !host.isInSessionWorkspace(editor.document.uri)) throw new Error('Open a file of the session workspace first.');
     const symbols = (await vscode.commands.executeCommand<vscode.DocumentSymbol[]>('vscode.executeDocumentSymbolProvider', editor.document.uri)) ?? [];
@@ -509,12 +509,12 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Deps): 
     );
   });
 
-  register('repojudge.ai.findRelevantFiles', async () => {
+  register('oaPractice.ai.findRelevantFiles', async () => {
     const question = await vscode.window.showInputBox({ prompt: 'What are you looking for?', placeHolder: 'Where is the cache expiration logic implemented?' });
     if (question) await tutor.ask({ kind: 'navigation', question }, question);
   });
 
-  register('repojudge.ai.explainError', async () => {
+  register('oaPractice.ai.explainError', async () => {
     const ctx = editorContext();
     let errorText = ctx?.text.trim();
     if (!errorText) {
@@ -528,18 +528,18 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Deps): 
     await tutor.ask({ kind: 'debugging', question: 'Explain this error and how I should investigate it.', errorText }, 'Explain this error');
   });
 
-  register('repojudge.ai.hint', () => tutor.requestHint());
+  register('oaPractice.ai.hint', () => tutor.requestHint());
 
-  register('repojudge.ai.reviewFile', async () => {
+  register('oaPractice.ai.reviewFile', async () => {
     const editor = vscode.window.activeTextEditor;
     const rel = editor ? host.relativeToWorkspace(editor.document.uri) : undefined;
     if (!rel) throw new Error('Open a file of the session workspace first.');
     await tutor.ask({ kind: 'code-review', question: `Review my changes in ${rel}.`, paths: [rel], focusPaths: [rel] }, `Review ${rel}`);
   });
 
-  register('repojudge.ai.reviewChanges', () => tutor.ask({ kind: 'code-review' }, 'Review my changes.'));
+  register('oaPractice.ai.reviewChanges', () => tutor.ask({ kind: 'code-review' }, 'Review my changes.'));
 
-  register('repojudge.ai.explainTestFailure', async (arg) => {
+  register('oaPractice.ai.explainTestFailure', async (arg) => {
     const item = arg as vscode.TestItem | undefined;
     const session = requireSession();
     const latest = core.latestVisibleResult(session.id);
@@ -556,5 +556,5 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Deps): 
 }
 
 export function describeError(error: unknown): string {
-  return isRepoJudgeError(error) && error.hint ? `${error.message} ${error.hint}` : errorMessage(error);
+  return isOaPracticeError(error) && error.hint ? `${error.message} ${error.hint}` : errorMessage(error);
 }

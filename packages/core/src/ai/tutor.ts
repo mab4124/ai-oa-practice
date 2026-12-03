@@ -1,7 +1,7 @@
 import type { ExecutionResult, TestCaseResult } from '../execution/results';
 import type { RepositoryIndex } from '../indexer/repositoryIndex';
 import type { AiEventKind, AiEventStore } from '../persistence/stores';
-import { RepoJudgeError } from '../shared/errors';
+import { OaPracticeError } from '../shared/errors';
 import type { Logger } from '../shared/logger';
 import type { AiSettings } from '../shared/settings';
 import type { ChallengeSummary, Session } from '../shared/types';
@@ -126,22 +126,22 @@ export class Tutor {
 
   private assertAllowed(request: TutorRequest): void {
     if (!this.deps.settings.enabled) {
-      throw new RepoJudgeError('AI_DISABLED', 'The AI tutor is turned off in the settings.');
+      throw new OaPracticeError('AI_DISABLED', 'The AI tutor is turned off in the settings.');
     }
     if (!this.deps.session.aiEnabled) {
-      throw new RepoJudgeError('AI_DISABLED', 'The AI tutor is disabled for this session (unaided assessment).', {
+      throw new OaPracticeError('AI_DISABLED', 'The AI tutor is disabled for this session (unaided assessment).', {
         hint: 'Start a practice session, or a timed session with AI assistance, to use the tutor.',
       });
     }
     if (!this.deps.settings.model) {
-      throw new RepoJudgeError('AI_MODEL_MISSING', 'No AI model is selected.', { hint: 'Run "RepoJudge: Select AI Model" to choose one of your installed Ollama models.' });
+      throw new OaPracticeError('AI_MODEL_MISSING', 'No AI model is selected.', { hint: 'Run "AI OA Practice: Select AI Model" to choose one of your installed Ollama models.' });
     }
     if (request.kind === 'hint') {
       const level = request.hintLevel;
-      if (!level || !(level in HINT_LEVELS)) throw new RepoJudgeError('INVALID_INPUT', 'Choose a hint level from 1 to 4.');
+      if (!level || !(level in HINT_LEVELS)) throw new OaPracticeError('INVALID_INPUT', 'Choose a hint level from 1 to 4.');
       const highest = this.deps.events.highestHintLevel(this.deps.session.id);
       if (level > highest + 1) {
-        throw new RepoJudgeError('HINT_LEVEL_NOT_UNLOCKED', `Hint level ${level} is not available yet. Ask for level ${highest + 1} first.`);
+        throw new OaPracticeError('HINT_LEVEL_NOT_UNLOCKED', `Hint level ${level} is not available yet. Ask for level ${highest + 1} first.`);
       }
     }
   }
@@ -166,7 +166,7 @@ export class Tutor {
     const latest = tools.get_visible_test_results();
     if (request.kind === 'test-failure') {
       const test = latest?.suites.find((s) => s.name === 'visible')?.tests.find((t) => t.id === request.testId || t.name === request.testId);
-      if (!test) throw new RepoJudgeError('INVALID_INPUT', 'That test is not in the latest visible test run. Run the tests first.');
+      if (!test) throw new OaPracticeError('INVALID_INPUT', 'That test is not in the latest visible test run. Run the tests first.');
       context.testResults = describeFailure(test);
       if (test.file) {
         prefer.add(test.file);

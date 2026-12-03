@@ -72,7 +72,7 @@ const CASE_LINE = /^\[rj-case\] (.+?) \| (PASS|FAIL) \| (\d+)(?: \| (.*))?$/;
 const PLAN_LINE = /^\[rj-plan\] (.+)$/;
 
 /**
- * CTest reports one result per test executable. RepoJudge's C++ challenges use a small
+ * CTest reports one result per test executable. AI OA Practice's C++ challenges use a small
  * test harness that prints one `[rj-case]` line per test case (after announcing every
  * case with `[rj-plan]`), which lets us report individual cases. Executables that print
  * no such lines are reported as a single test.
@@ -152,7 +152,7 @@ function expandCtestCase(testcase: JUnitCase, file: string | undefined): TestCas
 
 export const cppAdapter: RunnerAdapter = {
   profile: 'cpp-cmake-ctest',
-  imageRepository: 'repojudge/runner-cpp',
+  imageRepository: 'oa-practice/runner-cpp',
   dockerContext: 'cpp',
   compilePhases: ['configure', 'build'],
   allowEmptyFileList: true,
@@ -194,7 +194,7 @@ export const cppAdapter: RunnerAdapter = {
 
 export const pythonAdapter: RunnerAdapter = {
   profile: 'python-pytest',
-  imageRepository: 'repojudge/runner-python',
+  imageRepository: 'oa-practice/runner-python',
   dockerContext: 'python',
   compilePhases: ['syntax'],
   allowEmptyFileList: false,
@@ -254,7 +254,7 @@ function trimNodeStack(details: string | undefined): string | undefined {
 
 export const nodeAdapter: RunnerAdapter = {
   profile: 'node-test',
-  imageRepository: 'repojudge/runner-nodejs',
+  imageRepository: 'oa-practice/runner-nodejs',
   dockerContext: 'nodejs',
   compilePhases: ['syntax'],
   allowEmptyFileList: false,

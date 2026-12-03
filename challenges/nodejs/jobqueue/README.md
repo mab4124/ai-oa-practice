@@ -34,4 +34,4 @@
 
 ## Verifying
 
-`repojudge challenges verify jobqueue-reliable-jobs`
+`oa-practice challenges verify jobqueue-reliable-jobs`

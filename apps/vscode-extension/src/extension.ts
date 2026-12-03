@@ -1,11 +1,11 @@
 import * as vscode from 'vscode';
-import { doctorProblems, errorMessage, type DoctorReport, type RepoJudge, type Session } from '@repojudge/core';
+import { doctorProblems, errorMessage, type DoctorReport, type OaPractice, type Session } from '@ai-oa-practice/core';
 import { STARTER_SCHEME, StarterContentProvider, registerCommands } from './commands';
 import { doctorProblemItems } from './doctorFixes';
 import { DockerStatusBar } from './dockerStatusBar';
 import { Host } from './host';
 import { SessionStatusBar } from './statusBar';
-import { RepoJudgeTesting } from './testing';
+import { OaPracticeTesting } from './testing';
 import { ChallengeDetailsPanel } from './views/challengeDetails';
 import { ChallengeTreeProvider } from './views/challengeTree';
 import { HistoryTreeProvider } from './views/historyTree';
@@ -14,8 +14,8 @@ import { SessionTreeProvider } from './views/sessionTree';
 import { TutorViewProvider } from './views/tutorView';
 
 /** Returned from activate() so integration tests can inspect state. */
-export interface RepoJudgeExtensionApi {
-  core: RepoJudge;
+export interface OaPracticeExtensionApi {
+  core: OaPractice;
   currentSession(): Session | undefined;
   setSession(session: Session | undefined): void;
   statusBarText(): string;
@@ -32,12 +32,12 @@ export interface RepoJudgeExtensionApi {
   doctorFixItems(report: DoctorReport): { label: string; separator: boolean; action?: string }[];
 }
 
-export async function activate(context: vscode.ExtensionContext): Promise<RepoJudgeExtensionApi | undefined> {
+export async function activate(context: vscode.ExtensionContext): Promise<OaPracticeExtensionApi | undefined> {
   let host: Host;
   try {
     host = new Host(context);
   } catch (error) {
-    void vscode.window.showErrorMessage(`RepoJudge could not start: ${errorMessage(error)}`);
+    void vscode.window.showErrorMessage(`AI OA Practice could not start: ${errorMessage(error)}`);
     return undefined;
   }
   context.subscriptions.push(host);
@@ -49,11 +49,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<RepoJu
   const results = new ResultsViewProvider(host);
 
   context.subscriptions.push(
-    vscode.window.createTreeView('repojudge.challenges', { treeDataProvider: challenges, showCollapseAll: true }),
-    vscode.window.createTreeView('repojudge.session', { treeDataProvider: sessionTree }),
-    vscode.window.createTreeView('repojudge.history', { treeDataProvider: history }),
-    vscode.window.registerWebviewViewProvider('repojudge.tutor', tutor, { webviewOptions: { retainContextWhenHidden: true } }),
-    vscode.window.registerWebviewViewProvider('repojudge.results', results),
+    vscode.window.createTreeView('oaPractice.challenges', { treeDataProvider: challenges, showCollapseAll: true }),
+    vscode.window.createTreeView('oaPractice.session', { treeDataProvider: sessionTree }),
+    vscode.window.createTreeView('oaPractice.history', { treeDataProvider: history }),
+    vscode.window.registerWebviewViewProvider('oaPractice.tutor', tutor, { webviewOptions: { retainContextWhenHidden: true } }),
+    vscode.window.registerWebviewViewProvider('oaPractice.results', results),
     vscode.workspace.registerTextDocumentContentProvider(STARTER_SCHEME, new StarterContentProvider(host)),
   );
 
@@ -71,15 +71,15 @@ export async function activate(context: vscode.ExtensionContext): Promise<RepoJu
 
   const { runTests, submit } = registerCommands(context, { host, challenges, tutor, docker, details, refreshViews });
 
-  const testing = new RepoJudgeTesting(host, (files, token) => runTests(files, token));
+  const testing = new OaPracticeTesting(host, (files, token) => runTests(files, token));
   context.subscriptions.push(testing);
 
   const statusBar = new SessionStatusBar(
     host,
     (sessionId) => {
-      const auto = vscode.workspace.getConfiguration('repojudge').get<boolean>('assessment.autoSubmitOnExpiry', true);
+      const auto = vscode.workspace.getConfiguration('oa-practice').get<boolean>('assessment.autoSubmitOnExpiry', true);
       if (auto) {
-        void vscode.window.showWarningMessage('Time is up. RepoJudge is submitting your assessment.');
+        void vscode.window.showWarningMessage('Time is up. AI OA Practice is submitting your assessment.');
         void submit(sessionId, { confirm: false, reason: '(time limit reached)' });
       } else {
         void vscode.window.showWarningMessage('Time is up for this assessment.', 'Submit Now').then((choice) => {
@@ -90,7 +90,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<RepoJu
     (sessionId, warning) => {
       // Shown at 10 and 5 minutes left; the countdown keeps running behind the notification.
       void vscode.window.showWarningMessage(warning.message, 'Run Tests', 'Submit').then((choice) => {
-        if (choice === 'Run Tests') void vscode.commands.executeCommand('repojudge.runTests');
+        if (choice === 'Run Tests') void vscode.commands.executeCommand('oaPractice.runTests');
         if (choice === 'Submit') void submit(sessionId);
       });
     },

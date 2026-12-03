@@ -8,7 +8,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const cli = join(root, 'apps', 'cli', 'dist', 'repojudge.cjs');
+const cli = join(root, 'apps', 'cli', 'dist', 'oa-practice.cjs');
 const skipImages = process.argv.includes('--skip-images');
 
 function step(title, command, args) {
@@ -27,5 +27,5 @@ if (!skipImages) {
 }
 
 step('Checking dependencies', process.execPath, [cli, 'doctor']);
-console.log('\nSetup finished. Open this folder in VS Code and press F5 to launch RepoJudge, or install the VSIX with "npm run package".');
+console.log('\nSetup finished. Open this folder in VS Code and press F5 to launch AI OA Practice, or install the VSIX with "npm run package".');
 process.exit(imagesOk ? 0 : 2);

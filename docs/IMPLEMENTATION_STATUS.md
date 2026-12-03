@@ -52,7 +52,7 @@ container's non-root user. This is not fixed in 0.2.0.
 - ✅ Activity Bar entry with five views - extension test.
 - ✅ Challenge Explorer shows real challenges (filters by language, difficulty, category).
 - ✅ Selecting a challenge creates a real local Git repository workspace (opened with `vscode.openFolder`).
-- ✅ Native editing - workspaces are ordinary folders; RepoJudge contains no editor.
+- ✅ Native editing - workspaces are ordinary folders; AI OA Practice contains no editor.
 - ✅ Sessions survive restarts - unit test `persists sessions across restarts`; the extension restores the session for an open workspace folder.
 - ✅ Reset works without modifying the original challenge - unit and extension tests.
 - ✅ Git diffs available - unit tests; native diff editor against the starter state.
@@ -60,7 +60,7 @@ container's non-root user. This is not fixed in 0.2.0.
 - ✅ Commands available in the Command Palette - extension test checks every contributed command.
 - ⚠️ Doctor fix buttons: every failed or warning check offers fixes (Download Docker, Retry,
   Build Images, Ollama Guide, Select Model) in the doctor notification and in
-  **RepoJudge: Fix Setup Problems**, a quick pick of all problems. The mapping from checks to
+  **AI OA Practice: Fix Setup Problems**, a quick pick of all problems. The mapping from checks to
   fixes is covered by 3 core unit tests (`packages/core/test/unit/doctor.test.ts`, including a
   real doctor run without Docker or Ollama). A new extension test checks the quick pick items
   for real and synthetic reports, but the extension suite could not be run in the cloud
@@ -68,7 +68,7 @@ container's non-root user. This is not fixed in 0.2.0.
 - ⚠️ Docker status in the status bar: a warning item ("Docker not running · Retry", or "not
   found" / "not responding") appears only while Docker is unavailable. Docker is checked at
   activation, before every test run (the run stops with a Retry notification instead of
-  failing), when the item is clicked (**RepoJudge: Check Docker**) and every 30 s while it is
+  failing), when the item is clicked (**AI OA Practice: Check Docker**) and every 30 s while it is
   down. The cause detection is covered by 2 core unit tests with a missing and a fake
   `docker` command; the new extension test could not be run here (VS Code download blocked).
 - ⚠️ Challenge details page: clicking a challenge opens a webview card (language, difficulty,
@@ -90,7 +90,7 @@ container's non-root user. This is not fixed in 0.2.0.
 
 ### AI
 - ✅ Ollama integration works locally - verified end to end against the **real** Ollama 0.34.4
-  server with `qwen2.5-coder:1.5b` (pulled by hand with the user's consent; RepoJudge never
+  server with `qwen2.5-coder:1.5b` (pulled by hand with the user's consent; AI OA Practice never
   downloads models) on a CacheBox session: `ai status`, `ai models`, `ai use`, `ai explain`,
   `ai hint` (levels 1 and 2, then level 4 refused until level 3), and a direct request for the
   complete fixed `cachebox/cache.py`. For that last request the model wrote the file; the policy
@@ -111,7 +111,7 @@ container's non-root user. This is not fixed in 0.2.0.
   fresh practice session, but the extension suite could not be run here (VS Code download
   blocked).
 - ✅ Debugging assistance uses real visible test output.
-- ✅ AI cannot modify files through RepoJudge tools - unit test asserts only read-only tools exist.
+- ✅ AI cannot modify files through AI OA Practice tools - unit test asserts only read-only tools exist.
 - ✅ AI cannot access reference solutions through retrieval - unit tests (workspace contents, index, prompt).
 - ✅ AI is optional; the application works without Ollama - extension and unit tests.
 
@@ -123,7 +123,7 @@ container's non-root user. This is not fixed in 0.2.0.
   context (`docker/<language>/`: Dockerfile and runner scripts, paths, sizes and bytes), replacing
   the manual `IMAGE_VERSION`. An image built from older files no longer matches, so it is never
   reused; the doctor reports "images out of date" (with the old and the needed tag) and offers
-  Build Images, test runs say the image is out of date, and `repojudge setup` rebuilds it.
+  Build Images, test runs say the image is out of date, and `oa-practice setup` rebuilds it.
   Covered by 4 unit tests for the hash and tags, a doctor test with a fake `docker` (current, old
   and missing images) and a setup wizard test; also checked with the real CLI against Docker: an
   image tagged `:1` was reported out of date, and after tagging it with the new hash the doctor
@@ -151,7 +151,7 @@ Docker by `npm run verify:challenges`.
 ⚠️ LogLens and ConfigMerge (added on Day 3 of the roadmap), RingStats and TinyRouter
 (Day 5) have been checked without Docker only, by running their tests directly on a copy
 of the starter and on the starter with the solution overlay plus the evaluation tests, and
-by the structural checks of `repojudge challenges verify`. The Docker verification (`npm
+by the structural checks of `oa-practice challenges verify`. The Docker verification (`npm
 run verify:challenges`, including the time-limit probe) is still pending for them.
 
 - LogLens: pytest 7.4 on Python 3.11 - starter 12 / 20 visible and 20 / 44 in total;
@@ -172,7 +172,7 @@ run verify:challenges`, including the time-limit probe) is still pending for the
 ### Distribution
 - ✅ README and docs complete for the implemented features.
 - ✅ `npm run setup`.
-- ✅ `repojudge setup [--yes]` wizard: explains each failed doctor check in plain words,
+- ✅ `oa-practice setup [--yes]` wizard: explains each failed doctor check in plain words,
   offers to build only the missing images, lists installed Ollama models and offers to
   select one (never downloads), ends with the CacheBox start command - 12 unit tests with
   scripted answers (`apps/cli/test/setup.test.ts`), plus a real `setup --yes` run without
@@ -182,7 +182,7 @@ run verify:challenges`, including the time-limit probe) is still pending for the
 - ✅ No API key, no cloud service.
 - ⚠️ CI workflow (`.github/workflows/ci.yml`): on every push and pull request, Ubuntu with
   Node 22 runs `npm ci`, lint, typecheck, unit tests and build; a second job builds the three
-  images and runs `npm run test:docker` (with `REPOJUDGE_REQUIRE_DOCKER=1`, so missing images
+  images and runs `npm run test:docker` (with `OA_PRACTICE_REQUIRE_DOCKER=1`, so missing images
   fail instead of skipping) and `npm run verify:challenges`. The first job's steps pass
   locally; the workflow itself has not yet been observed running on GitHub Actions.
 

@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { HINT_LEVELS, errorMessage, isRepoJudgeError, type ChatMessage, type HintLevel, type HintStep, type TutorRequest, type TutorResponse } from '@repojudge/core';
+import { HINT_LEVELS, errorMessage, isOaPracticeError, type ChatMessage, type HintLevel, type HintStep, type TutorRequest, type TutorResponse } from '@ai-oa-practice/core';
 import type { Host } from '../host';
 import { webviewHtml } from './webview';
 
@@ -46,7 +46,7 @@ export class TutorViewProvider implements vscode.WebviewViewProvider {
     this.view = view;
     view.webview.options = { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(this.host.context.extensionUri, 'media')] };
     view.webview.html = webviewHtml(view.webview, this.host.context.extensionUri, {
-      title: 'RepoJudge AI Tutor',
+      title: 'AI OA Practice Tutor Tutor',
       scripts: ['tutor.js'],
       body: `<div id="status" class="status"></div>
 <div id="actions" class="actions">
@@ -80,10 +80,10 @@ export class TutorViewProvider implements vscode.WebviewViewProvider {
     let reason: string | undefined;
     if (!session) {
       enabled = false;
-      reason = 'Open a RepoJudge session to use the tutor.';
+      reason = 'Open a AI OA Practice session to use the tutor.';
     } else if (!settings.enabled) {
       enabled = false;
-      reason = 'The AI tutor is turned off (repojudge.ai.enabled).';
+      reason = 'The AI tutor is turned off (oaPractice.ai.enabled).';
     } else if (!session.aiEnabled) {
       enabled = false;
       reason = 'AI assistance is disabled for this unaided assessment.';
@@ -139,11 +139,11 @@ export class TutorViewProvider implements vscode.WebviewViewProvider {
         this.history = [];
         return;
       case 'selectModel':
-        await vscode.commands.executeCommand('repojudge.selectModel');
+        await vscode.commands.executeCommand('oaPractice.selectModel');
         this.postState();
         return;
       case 'setup':
-        await vscode.commands.executeCommand('repojudge.ollamaSetup');
+        await vscode.commands.executeCommand('oaPractice.ollamaSetup');
         return;
     }
   }
@@ -191,13 +191,13 @@ export class TutorViewProvider implements vscode.WebviewViewProvider {
   async ask(request: Omit<TutorRequest, 'onToken' | 'signal' | 'history'>, label: string): Promise<TutorResponse | undefined> {
     const session = this.host.currentSession;
     if (!session) {
-      void vscode.window.showWarningMessage('Open a RepoJudge session to use the AI tutor.');
+      void vscode.window.showWarningMessage('Open a AI OA Practice session to use the AI tutor.');
       return undefined;
     }
     if (!this.view) {
       // The webview is created lazily; queue the request until it reports ready.
       this.pending.push({ request, label });
-      await vscode.commands.executeCommand('repojudge.tutor.focus');
+      await vscode.commands.executeCommand('oaPractice.tutor.focus');
       return undefined;
     }
     this.view.show?.(true);
@@ -233,7 +233,7 @@ export class TutorViewProvider implements vscode.WebviewViewProvider {
       this.host.refreshSession();
       return response;
     } catch (error) {
-      const message = errorMessage(error) + (isRepoJudgeError(error) && error.hint ? ` ${error.hint}` : '');
+      const message = errorMessage(error) + (isOaPracticeError(error) && error.hint ? ` ${error.hint}` : '');
       this.host.channels.ai.appendLine(`Tutor error: ${message}`);
       this.post({ type: 'error', id, message });
       return undefined;

@@ -1,10 +1,10 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import sqlite from 'node-sqlite3-wasm';
-import { RepoJudgeError } from '../shared/errors';
+import { OaPracticeError } from '../shared/errors';
 
 /**
- * SQLite access for RepoJudge.
+ * SQLite access for AI OA Practice.
  *
  * Driver choice: `node-sqlite3-wasm` is SQLite compiled to WebAssembly with a Node.js file
  * system VFS. It needs no native addon, so the same build works in plain Node (CLI, tests)
@@ -106,7 +106,7 @@ function isBusy(error: unknown): boolean {
   return /busy|locked/i.test(message);
 }
 
-export class RepoJudgeDatabase {
+export class OaPracticeDatabase {
   private db: InstanceType<typeof sqlite.Database>;
   readonly file: string;
 
@@ -116,21 +116,21 @@ export class RepoJudgeDatabase {
   }
 
   /** Open (creating if needed) the database at `file` and bring its schema up to date. */
-  static open(file: string): RepoJudgeDatabase {
+  static open(file: string): OaPracticeDatabase {
     if (file !== ':memory:') {
       fs.mkdirSync(path.dirname(file), { recursive: true });
-      RepoJudgeDatabase.clearStaleLock(file);
+      OaPracticeDatabase.clearStaleLock(file);
     }
     let db: InstanceType<typeof sqlite.Database>;
     try {
       db = new sqlite.Database(file === ':memory:' ? undefined : file);
     } catch (error) {
-      throw new RepoJudgeError('DATABASE_ERROR', `Could not open the RepoJudge database at ${file}.`, {
+      throw new OaPracticeError('DATABASE_ERROR', `Could not open the AI OA Practice database at ${file}.`, {
         cause: error,
-        hint: 'Check that the data directory is writable, or set a different one with REPOJUDGE_HOME.',
+        hint: 'Check that the data directory is writable, or set a different one with OA_PRACTICE_HOME.',
       });
     }
-    const instance = new RepoJudgeDatabase(file, db);
+    const instance = new OaPracticeDatabase(file, db);
     instance.exec('PRAGMA foreign_keys = ON');
     instance.migrate();
     return instance;
@@ -153,16 +153,16 @@ export class RepoJudgeDatabase {
         return action();
       } catch (error) {
         if (!isBusy(error)) {
-          throw new RepoJudgeError('DATABASE_ERROR', `Database operation failed: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+          throw new OaPracticeError('DATABASE_ERROR', `Database operation failed: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
         }
         lastError = error;
-        if (this.file !== ':memory:') RepoJudgeDatabase.clearStaleLock(this.file);
+        if (this.file !== ':memory:') OaPracticeDatabase.clearStaleLock(this.file);
         sleepSync(BUSY_SLEEP_MS);
       }
     }
-    throw new RepoJudgeError('DATABASE_ERROR', 'The RepoJudge database is locked by another process.', {
+    throw new OaPracticeError('DATABASE_ERROR', 'The AI OA Practice database is locked by another process.', {
       cause: lastError,
-      hint: 'Close other RepoJudge windows or CLI commands and try again.',
+      hint: 'Close other AI OA Practice windows or CLI commands and try again.',
     });
   }
 

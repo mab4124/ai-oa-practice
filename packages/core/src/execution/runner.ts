@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import * as path from 'node:path';
-import { RepoJudgeError, errorMessage, isRepoJudgeError } from '../shared/errors';
+import { OaPracticeError, errorMessage, isOaPracticeError } from '../shared/errors';
 import type { Logger } from '../shared/logger';
 import type { ResourceLimits, RunnerProfile } from '../shared/types';
 import { adapterFor, type RunnerAdapter } from './adapters';
@@ -145,7 +145,7 @@ function isTimeoutExit(code: number | null): boolean {
 function validateFiles(files: string[]): void {
   for (const file of files) {
     if (!SAFE_TEST_PATH.test(file) || file.split('/').includes('..')) {
-      throw new RepoJudgeError('INVALID_INPUT', `Unsupported test file path: ${file}`, {
+      throw new OaPracticeError('INVALID_INPUT', `Unsupported test file path: ${file}`, {
         hint: 'Test file paths may only contain letters, digits, ".", "_", "-" and "/".',
       });
     }
@@ -189,7 +189,7 @@ export class TestRunner {
       request.suites.length * (limits.timeoutSeconds + 5) * 1000;
 
     const command = [
-      '/opt/repojudge/run-tests.sh',
+      '/opt/oa-practice/run-tests.sh',
       nonce,
       String(limits.buildTimeoutSeconds),
       String(limits.timeoutSeconds),
@@ -212,7 +212,7 @@ export class TestRunner {
         onStdoutLine: (line) => parser.push(line),
       });
     } catch (error) {
-      const message = isRepoJudgeError(error) && error.hint ? `${error.message} ${error.hint}` : errorMessage(error);
+      const message = isOaPracticeError(error) && error.hint ? `${error.message} ${error.hint}` : errorMessage(error);
       return { ...base, status: 'infrastructure-error', infrastructureMessage: message, durationMs: Date.now() - startedAt.getTime() };
     }
 
@@ -269,8 +269,8 @@ export class TestRunner {
     if (!(await this.docker.imageExists(image))) {
       const older = (await this.docker.imageTags(adapter.imageRepository)).length > 0;
       return older
-        ? `The execution image ${image} is out of date: its Dockerfile or runner script changed since the image was built. Run "RepoJudge: Build Execution Images" (or "repojudge images build") to rebuild it.`
-        : `The execution image ${image} has not been built yet. Run "RepoJudge: Build Execution Images" (or "repojudge images build") once while online.`;
+        ? `The execution image ${image} is out of date: its Dockerfile or runner script changed since the image was built. Run "AI OA Practice: Build Execution Images" (or "oa-practice images build") to rebuild it.`
+        : `The execution image ${image} has not been built yet. Run "AI OA Practice: Build Execution Images" (or "oa-practice images build") once while online.`;
     }
     return undefined;
   }

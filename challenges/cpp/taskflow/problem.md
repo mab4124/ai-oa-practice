@@ -40,7 +40,7 @@ and enums) unchanged. You may add private members.
 
 ## Working on the challenge
 
-* Build and run the visible tests with **RepoJudge: Run Tests** (or `repojudge test`).
+* Build and run the visible tests with **AI OA Practice: Run Tests** (or `oa-practice test`).
 * Tests synchronise with latches, barriers and promises - nothing depends on sleeping.
   A test that deadlocks is stopped by the harness watchdog and reported as timed out.
 * Your submission is also checked against additional tests (edge cases, concurrent

@@ -42,7 +42,7 @@ signatures and dataclass fields) unchanged.
 
 ## Working on the challenge
 
-* Run the visible tests with **RepoJudge: Run Tests** (or `repojudge test`). Several of
+* Run the visible tests with **AI OA Practice: Run Tests** (or `oa-practice test`). Several of
   them already pass; they describe behaviour you must keep.
 * Your submission is also checked against additional tests for edge cases from the
   specification (fractional seconds, blank lines, rank boundaries, the CLI).

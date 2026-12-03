@@ -67,5 +67,5 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-Requires a C++20 compiler, CMake 3.20+ and zlib. Inside RepoJudge all of this is provided
+Requires a C++20 compiler, CMake 3.20+ and zlib. Inside AI OA Practice all of this is provided
 by the execution image.

@@ -2,7 +2,7 @@
  * Tutor response validation.
  *
  * This is a product-level safeguard, not a security boundary: a student who owns the
- * machine can talk to Ollama directly. Its job is to stop the RepoJudge tutor from handing
+ * machine can talk to Ollama directly. Its job is to stop the AI OA Practice tutor from handing
  * out solutions while still allowing ordinary explanations, which often quote a line or
  * two of code. The rules therefore target *shape* (large blocks, whole function bodies,
  * diffs, multi-file output) rather than the mere presence of code.
@@ -156,7 +156,7 @@ export function redactCode(text: string, config: PolicyConfig, definedNames: Rea
     const isDiff = block.language === 'diff' || block.language === 'patch' || /^(?:diff --git|@@ )/m.test(block.body);
     const tooLong = block.lines > config.maxCodeBlockLines;
     const dropIn = definedFunctions(block).some((fn) => definedNames.has(fn.name) && fn.bodyLines >= 4);
-    out += isDiff || tooLong || dropIn ? '_[Code removed by the RepoJudge tutor policy. Ask for an explanation of the idea instead.]_\n' : text.slice(block.start, block.end);
+    out += isDiff || tooLong || dropIn ? '_[Code removed by the AI OA Practice tutor policy. Ask for an explanation of the idea instead.]_\n' : text.slice(block.start, block.end);
     cursor = block.end;
   }
   out += text.slice(cursor);

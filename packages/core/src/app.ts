@@ -17,10 +17,10 @@ import { ExecutionImages } from './execution/images';
 import { toCandidateView, type ExecutionResult } from './execution/results';
 import { TestRunner } from './execution/runner';
 import { removeStaleStages } from './evaluation/staging';
-import { RepoJudgeDatabase } from './persistence/database';
+import { OaPracticeDatabase } from './persistence/database';
 import { AiEventStore, KeyValueStore, SessionStore, SubmissionStore, TestRunStore } from './persistence/stores';
 import { SessionManager, type Clock, type StartSessionOptions } from './sessions/sessionManager';
-import { RepoJudgeError } from './shared/errors';
+import { OaPracticeError } from './shared/errors';
 import { silentLogger, type Logger } from './shared/logger';
 import { dataPaths, ensureDataDirs, resolveDataRoot, type DataPaths } from './shared/paths';
 import {
@@ -35,8 +35,8 @@ import { toChallengeSummary, type Challenge, type ResourceLimits, type RunnerPro
 import { GitClient } from './workspace/git';
 import { WorkspaceManager } from './workspace/workspaceManager';
 
-export interface RepoJudgeOptions {
-  /** Overrides REPOJUDGE_HOME and the default ~/.repojudge. */
+export interface OaPracticeOptions {
+  /** Overrides OA_PRACTICE_HOME and the default ~/.oa-practice. */
   dataDir?: string;
   /** Directory containing the built-in `challenges/` and `docker/` folders. */
   assetsDir: string;
@@ -56,14 +56,14 @@ export interface RunTestsOptions {
 const STALE_CONTAINER_MS = 20 * 60 * 1000;
 
 /**
- * The RepoJudge local core. The VS Code extension and the CLI both create one instance
+ * The AI OA Practice local core. The VS Code extension and the CLI both create one instance
  * and call it directly - there is no server and no IPC.
  */
-export class RepoJudge {
+export class OaPractice {
   readonly paths: DataPaths;
   readonly assetsDir: string;
   readonly logger: Logger;
-  readonly db: RepoJudgeDatabase;
+  readonly db: OaPracticeDatabase;
   readonly catalog: ChallengeCatalog;
   readonly git: GitClient;
   readonly workspaces: WorkspaceManager;
@@ -83,7 +83,7 @@ export class RepoJudge {
   private current: Settings;
   readonly settingsWarning?: string;
 
-  private constructor(options: RepoJudgeOptions) {
+  private constructor(options: OaPracticeOptions) {
     this.paths = dataPaths(resolveDataRoot(options.dataDir));
     ensureDataDirs(this.paths);
     this.assetsDir = path.resolve(options.assetsDir);
@@ -96,7 +96,7 @@ export class RepoJudge {
     this.override = options.settingsOverride ?? {};
     this.current = mergeSettings(this.fileSettings, this.override);
 
-    this.db = RepoJudgeDatabase.open(this.paths.database);
+    this.db = OaPracticeDatabase.open(this.paths.database);
     this.catalog = new ChallengeCatalog([
       { dir: path.join(this.assetsDir, 'challenges'), source: 'builtin' },
       { dir: this.paths.challenges, source: 'imported' },
@@ -113,13 +113,13 @@ export class RepoJudge {
     this.keyValues = new KeyValueStore(this.db);
   }
 
-  static open(options: RepoJudgeOptions): RepoJudge {
+  static open(options: OaPracticeOptions): OaPractice {
     if (!fs.existsSync(path.join(options.assetsDir, 'challenges'))) {
-      throw new RepoJudgeError('INVALID_INPUT', `RepoJudge assets were not found in ${options.assetsDir}.`, {
-        hint: 'Expected a "challenges" folder there. Reinstall RepoJudge or set REPOJUDGE_ASSETS.',
+      throw new OaPracticeError('INVALID_INPUT', `AI OA Practice assets were not found in ${options.assetsDir}.`, {
+        hint: 'Expected a "challenges" folder there. Reinstall AI OA Practice or set OA_PRACTICE_ASSETS.',
       });
     }
-    return new RepoJudge(options);
+    return new OaPractice(options);
   }
 
   close(): void {
@@ -178,7 +178,7 @@ export class RepoJudge {
   async buildImages(profiles?: RunnerProfile[], onLine?: (profile: RunnerProfile, line: string) => void): Promise<void> {
     const status = await this.docker.status();
     if (!status.available) {
-      throw new RepoJudgeError('DOCKER_UNAVAILABLE', status.reason ?? 'Docker is unavailable.', { hint: status.hint });
+      throw new OaPracticeError('DOCKER_UNAVAILABLE', status.reason ?? 'Docker is unavailable.', { hint: status.hint });
     }
     const targets = profiles ?? (Object.keys(ADAPTERS) as RunnerProfile[]);
     for (const profile of targets) {
@@ -211,7 +211,7 @@ export class RepoJudge {
   private requireChallenge(session: Session): Challenge {
     const challenge = this.challengeFor(session);
     if (!challenge) {
-      throw new RepoJudgeError('CHALLENGE_NOT_FOUND', `The challenge "${session.challengeId}" for this session is no longer installed.`);
+      throw new OaPracticeError('CHALLENGE_NOT_FOUND', `The challenge "${session.challengeId}" for this session is no longer installed.`);
     }
     return challenge;
   }
@@ -226,7 +226,7 @@ export class RepoJudge {
     const session = this.sessions.get(sessionId);
     const challenge = this.requireChallenge(session);
     if (!this.sessions.workspaceExists(session)) {
-      throw new RepoJudgeError('WORKSPACE_MISSING', `The workspace for session ${session.id} no longer exists.`);
+      throw new OaPracticeError('WORKSPACE_MISSING', `The workspace for session ${session.id} no longer exists.`);
     }
     this.assertTrusted(challenge);
     const adapter = adapterFor(challenge.runner.profile);
@@ -236,7 +236,7 @@ export class RepoJudge {
       const allowed = new Set(discovered);
       files = options.files.filter((f) => allowed.has(f));
       if (files.length === 0) {
-        throw new RepoJudgeError('INVALID_INPUT', 'None of the requested test files exist in this workspace.');
+        throw new OaPracticeError('INVALID_INPUT', 'None of the requested test files exist in this workspace.');
       }
     }
     const result = await this.runner.run({
@@ -276,7 +276,7 @@ export class RepoJudge {
 
   private assertTrusted(challenge: Challenge): void {
     if (!this.isTrusted(challenge)) {
-      throw new RepoJudgeError('TRUST_REQUIRED', `"${challenge.title}" was imported from outside RepoJudge. Running its tests executes its code (inside the sandbox).`, {
+      throw new OaPracticeError('TRUST_REQUIRED', `"${challenge.title}" was imported from outside AI OA Practice. Running its tests executes its code (inside the sandbox).`, {
         hint: 'Confirm that you trust this repository before running its tests.',
       });
     }

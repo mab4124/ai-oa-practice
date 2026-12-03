@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { adapterFor, type ExecutionResult, type TestCaseResult } from '@repojudge/core';
+import { adapterFor, type ExecutionResult, type TestCaseResult } from '@ai-oa-practice/core';
 import type { Host } from './host';
 
 /** Find the line that defines a test so failures can be shown in the editor. */
@@ -23,8 +23,8 @@ function locate(fileText: string, name: string): vscode.Range | undefined {
  * runner has executed inside the sandbox. Running a single case runs its whole file -
  * the sandboxed runners select tests per file.
  */
-export class RepoJudgeTesting implements vscode.Disposable {
-  readonly controller = vscode.tests.createTestController('repojudge', 'RepoJudge');
+export class OaPracticeTesting implements vscode.Disposable {
+  readonly controller = vscode.tests.createTestController('oa-practice', 'AI OA Practice');
   private readonly disposables: vscode.Disposable[] = [];
 
   constructor(
@@ -33,7 +33,7 @@ export class RepoJudgeTesting implements vscode.Disposable {
   ) {
     this.controller.resolveHandler = async () => this.discover();
     this.controller.refreshHandler = async () => this.discover();
-    this.controller.createRunProfile('Run in RepoJudge sandbox', vscode.TestRunProfileKind.Run, (request, token) => this.run(request, token), true);
+    this.controller.createRunProfile('Run in AI OA Practice sandbox', vscode.TestRunProfileKind.Run, (request, token) => this.run(request, token), true);
     this.disposables.push(this.controller, host.onDidChangeSession(() => this.discover()), host.onDidRecordResults(() => this.applyLatest()));
     this.discover();
   }
@@ -89,11 +89,11 @@ export class RepoJudgeTesting implements vscode.Disposable {
   private async run(request: vscode.TestRunRequest, token: vscode.CancellationToken): Promise<void> {
     const session = this.host.currentSession;
     if (!session) {
-      void vscode.window.showWarningMessage('Open a RepoJudge session to run its tests.');
+      void vscode.window.showWarningMessage('Open a AI OA Practice session to run its tests.');
       return;
     }
     const files = request.include ? [...new Set(request.include.map((item) => (item.parent ? item.parent.id : item.id)))] : undefined;
-    const run = this.controller.createTestRun(request, 'RepoJudge', true);
+    const run = this.controller.createTestRun(request, 'AI OA Practice', true);
     const queued: vscode.TestItem[] = [];
     this.controller.items.forEach((fileItem) => {
       if (files && !files.includes(fileItem.id)) return;

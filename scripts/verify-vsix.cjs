@@ -10,11 +10,11 @@ const { downloadAndUnzipVSCode, resolveCliArgsFromVSCodeExecutablePath, runTests
 
 const root = path.resolve(__dirname, '..');
 const { version } = require(path.join(root, 'apps', 'vscode-extension', 'package.json'));
-const vsix = path.join(root, `repojudge-${version}.vsix`);
+const vsix = path.join(root, `ai-oa-practice-${version}.vsix`);
 
 async function main() {
   if (!fs.existsSync(vsix)) throw new Error(`${vsix} not found. Run "npm run package" first.`);
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'repojudge-vsix-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'oa-practice-vsix-'));
   const extensionsDir = path.join(tmp, 'extensions');
   const userDataDir = path.join(tmp, 'user');
   try {
@@ -29,10 +29,10 @@ async function main() {
     if (install.status !== 0) throw new Error(`Installing the VSIX failed:\n${install.stderr}`);
 
     const list = spawnSync(quote(cli), [...common, '--list-extensions', '--show-versions'].map(quote), { encoding: 'utf8', shell });
-    if (!list.stdout.includes(`repojudge.repojudge@${version}`)) throw new Error(`VS Code does not list the extension:\n${list.stdout}\n${list.stderr}`);
-    console.log(`Installed in a clean profile: repojudge.repojudge@${version}`);
+    if (!list.stdout.includes(`oa-practice.ai-oa-practice@${version}`)) throw new Error(`VS Code does not list the extension:\n${list.stdout}\n${list.stderr}`);
+    console.log(`Installed in a clean profile: oa-practice.ai-oa-practice@${version}`);
 
-    const installed = fs.readdirSync(extensionsDir).find((d) => d.startsWith('repojudge.repojudge-'));
+    const installed = fs.readdirSync(extensionsDir).find((d) => d.startsWith('oa-practice.ai-oa-practice-'));
     if (!installed) throw new Error('The installed extension folder was not found.');
     const extensionPath = path.join(extensionsDir, installed);
     for (const required of ['dist/extension.js', 'dist/node-sqlite3-wasm.wasm', 'bundled/challenges', 'bundled/docker', 'media/tutor.js']) {
@@ -45,7 +45,7 @@ async function main() {
       extensionDevelopmentPath: extensionPath,
       extensionTestsPath: path.join(root, 'apps', 'vscode-extension', 'test', 'suite', 'index.cjs'),
       launchArgs: ['--disable-extensions', '--disable-workspace-trust', `--user-data-dir=${path.join(tmp, 'test-user')}`],
-      extensionTestsEnv: { REPOJUDGE_HOME: dataDir },
+      extensionTestsEnv: { OA_PRACTICE_HOME: dataDir },
     });
     console.log('The packaged extension passed the integration tests.');
   } finally {

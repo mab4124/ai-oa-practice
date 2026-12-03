@@ -1,7 +1,7 @@
 import type { ExecutionResult, SuiteName } from '../execution/results';
 import { normalizeForCompare } from '../shared/paths';
 import type { Language, Session, SessionFinalResult, SessionStatus, SessionType } from '../shared/types';
-import type { RepoJudgeDatabase, Row } from './database';
+import type { OaPracticeDatabase, Row } from './database';
 
 export const AI_EVENT_KINDS = [
   'chat',
@@ -106,7 +106,7 @@ function toSession(row: Row): Session {
 }
 
 export class SessionStore {
-  constructor(private readonly db: RepoJudgeDatabase) {}
+  constructor(private readonly db: OaPracticeDatabase) {}
 
   insert(session: Session): void {
     this.db.run(
@@ -201,7 +201,7 @@ export class SessionStore {
 }
 
 export class TestRunStore {
-  constructor(private readonly db: RepoJudgeDatabase) {}
+  constructor(private readonly db: OaPracticeDatabase) {}
 
   insert(sessionId: string, kind: 'visible' | 'submission', result: ExecutionResult): number {
     const { lastInsertRowid } = this.db.run(
@@ -253,7 +253,7 @@ export class TestRunStore {
 }
 
 export class SubmissionStore {
-  constructor(private readonly db: RepoJudgeDatabase) {}
+  constructor(private readonly db: OaPracticeDatabase) {}
 
   insert(sessionId: string, submittedAt: string, score: number, passed: boolean, report: unknown): number {
     const { lastInsertRowid } = this.db.run(
@@ -298,7 +298,7 @@ export interface AiUsageSummary {
 }
 
 export class AiEventStore {
-  constructor(private readonly db: RepoJudgeDatabase) {}
+  constructor(private readonly db: OaPracticeDatabase) {}
 
   record(event: Omit<AiEvent, 'id' | 'createdAt'> & { createdAt?: string }): number {
     const { lastInsertRowid } = this.db.run(
@@ -358,7 +358,7 @@ export class AiEventStore {
 }
 
 export class KeyValueStore {
-  constructor(private readonly db: RepoJudgeDatabase) {}
+  constructor(private readonly db: OaPracticeDatabase) {}
 
   get(key: string): string | undefined {
     const row = this.db.get('SELECT value FROM settings WHERE key = ?', [key]);

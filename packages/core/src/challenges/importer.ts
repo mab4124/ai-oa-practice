@@ -3,7 +3,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { stringify as toYaml } from 'yaml';
 import { EXCLUDED_DIRS } from '../indexer/exclusions';
-import { RepoJudgeError } from '../shared/errors';
+import { OaPracticeError } from '../shared/errors';
 import { copyTree, isPathInside, removeTree, resolveInside, toPosix } from '../shared/paths';
 import { CATEGORIES, PROFILE_LANGUAGE, RUNNER_PROFILES, type Category, type Difficulty, type RunnerProfile } from '../shared/types';
 import type { GitClient } from '../workspace/git';
@@ -35,7 +35,7 @@ const MAX_IMPORT_FILES = 20000;
 export function parseGitHubUrl(url: string): { owner: string; repo: string; cloneUrl: string } {
   const m = GITHUB_URL.exec(url.trim());
   if (!m?.[1] || !m[2] || m[2] === '.' || m[2] === '..') {
-    throw new RepoJudgeError('INVALID_INPUT', `Not a GitHub repository URL: ${url}`, { hint: 'Use the form https://github.com/<owner>/<repository>.' });
+    throw new OaPracticeError('INVALID_INPUT', `Not a GitHub repository URL: ${url}`, { hint: 'Use the form https://github.com/<owner>/<repository>.' });
   }
   return { owner: m[1], repo: m[2], cloneUrl: `https://github.com/${m[1]}/${m[2]}.git` };
 }
@@ -43,7 +43,7 @@ export function parseGitHubUrl(url: string): { owner: string; repo: string; clon
 export function validateRef(ref: string): string {
   const trimmed = ref.trim();
   if (!SAFE_REF.test(trimmed) || trimmed.includes('..') || trimmed.endsWith('.lock') || trimmed.endsWith('/')) {
-    throw new RepoJudgeError('INVALID_INPUT', `Not a valid branch, tag or commit: ${ref}`);
+    throw new OaPracticeError('INVALID_INPUT', `Not a valid branch, tag or commit: ${ref}`);
   }
   return trimmed;
 }
@@ -75,23 +75,23 @@ async function filesToCopy(git: GitClient, sourceDir: string): Promise<string[] 
 export async function importLocalRepository(sourceDir: string, options: ImportOptions, challengesRoot: string, git: GitClient): Promise<string> {
   const source = path.resolve(sourceDir);
   if (!fs.existsSync(source) || !fs.statSync(source).isDirectory()) {
-    throw new RepoJudgeError('INVALID_INPUT', `Not a directory: ${sourceDir}`);
+    throw new OaPracticeError('INVALID_INPUT', `Not a directory: ${sourceDir}`);
   }
   if (!(RUNNER_PROFILES as readonly string[]).includes(options.profile)) {
-    throw new RepoJudgeError('INVALID_INPUT', `Unsupported test profile "${options.profile}". Choose one of: ${RUNNER_PROFILES.join(', ')}.`);
+    throw new OaPracticeError('INVALID_INPUT', `Unsupported test profile "${options.profile}". Choose one of: ${RUNNER_PROFILES.join(', ')}.`);
   }
   const title = options.title.trim();
   const description = options.description.trim();
-  if (title.length < 3 || title.length > 120) throw new RepoJudgeError('INVALID_INPUT', 'The title must be 3 to 120 characters long.');
-  if (description.length < 10) throw new RepoJudgeError('INVALID_INPUT', 'Describe the assessment task in at least a sentence.');
+  if (title.length < 3 || title.length > 120) throw new OaPracticeError('INVALID_INPUT', 'The title must be 3 to 120 characters long.');
+  if (description.length < 10) throw new OaPracticeError('INVALID_INPUT', 'Describe the assessment task in at least a sentence.');
   const testsDir = toPosix(path.normalize(options.testsDir.trim() || 'tests')).replace(/\/+$/, '');
-  if (testsDir === '.' || testsDir === '') throw new RepoJudgeError('INVALID_INPUT', 'Choose the directory that contains the tests (not the repository root).');
+  if (testsDir === '.' || testsDir === '') throw new OaPracticeError('INVALID_INPUT', 'Choose the directory that contains the tests (not the repository root).');
   const testsAbs = resolveInside(source, testsDir, 'tests directory');
   if (!fs.existsSync(testsAbs) || !fs.statSync(testsAbs).isDirectory()) {
-    throw new RepoJudgeError('INVALID_INPUT', `The tests directory "${testsDir}" does not exist in ${source}.`);
+    throw new OaPracticeError('INVALID_INPUT', `The tests directory "${testsDir}" does not exist in ${source}.`);
   }
   if (isPathInside(challengesRoot, source)) {
-    throw new RepoJudgeError('INVALID_INPUT', 'That directory contains the RepoJudge data directory and cannot be imported.');
+    throw new OaPracticeError('INVALID_INPUT', 'That directory contains the AI OA Practice data directory and cannot be imported.');
   }
 
   const id = `imported-${slug(title)}-${randomBytes(2).toString('hex')}`;
@@ -101,7 +101,7 @@ export async function importLocalRepository(sourceDir: string, options: ImportOp
   try {
     const tracked = await filesToCopy(git, source);
     if (tracked) {
-      if (tracked.length > MAX_IMPORT_FILES) throw new RepoJudgeError('IMPORT_FAILED', `The repository has more than ${MAX_IMPORT_FILES} files.`);
+      if (tracked.length > MAX_IMPORT_FILES) throw new OaPracticeError('IMPORT_FAILED', `The repository has more than ${MAX_IMPORT_FILES} files.`);
       for (const rel of tracked) {
         const parts = rel.split('/');
         if (parts.some((p) => EXCLUDED_DIRS.has(p) && p !== 'build' && p !== 'dist')) continue;
@@ -114,10 +114,10 @@ export async function importLocalRepository(sourceDir: string, options: ImportOp
       }
     } else {
       const copied = copyTree(source, starter, { filter: (rel, isDir) => !(isDir && EXCLUDED_DIRS.has(path.posix.basename(rel))) });
-      if (copied > MAX_IMPORT_FILES) throw new RepoJudgeError('IMPORT_FAILED', `The directory has more than ${MAX_IMPORT_FILES} files.`);
+      if (copied > MAX_IMPORT_FILES) throw new OaPracticeError('IMPORT_FAILED', `The directory has more than ${MAX_IMPORT_FILES} files.`);
     }
     if (!fs.existsSync(path.join(starter, ...testsDir.split('/')))) {
-      throw new RepoJudgeError('IMPORT_FAILED', `The tests directory "${testsDir}" is ignored by git or empty, so it was not imported.`);
+      throw new OaPracticeError('IMPORT_FAILED', `The tests directory "${testsDir}" is ignored by git or empty, so it was not imported.`);
     }
 
     const requirements = (options.requirements ?? []).map((r) => r.trim()).filter((r) => r.length >= 3);
@@ -149,7 +149,7 @@ export async function importLocalRepository(sourceDir: string, options: ImportOp
 
 /**
  * Clone a GitHub repository with the system git (so Git Credential Manager or the GitHub
- * CLI credential helper handle private repositories - RepoJudge never sees credentials)
+ * CLI credential helper handle private repositories - AI OA Practice never sees credentials)
  * and import it as a challenge.
  */
 export async function importGitHubRepository(
@@ -178,14 +178,14 @@ export async function importGitHubRepository(
     const detected = detectProfile(target);
     const profile = options.profile ?? detected.profile;
     if (!profile) {
-      throw new RepoJudgeError('IMPORT_FAILED', "Could not tell how to run this repository's tests.", {
+      throw new OaPracticeError('IMPORT_FAILED', "Could not tell how to run this repository's tests.", {
         hint: `Pass a test profile explicitly (${RUNNER_PROFILES.join(', ')}).`,
       });
     }
     return await importLocalRepository(target, { ...options, profile, testsDir: options.testsDir ?? detected.testsDir ?? 'tests' }, challengesRoot, git);
   } catch (error) {
-    if (error instanceof RepoJudgeError && error.code === 'GIT_FAILED') {
-      throw new RepoJudgeError('IMPORT_FAILED', `Could not clone ${cloneUrl}${ref ? ` at ${ref}` : ''}: ${error.message}`, {
+    if (error instanceof OaPracticeError && error.code === 'GIT_FAILED') {
+      throw new OaPracticeError('IMPORT_FAILED', `Could not clone ${cloneUrl}${ref ? ` at ${ref}` : ''}: ${error.message}`, {
         hint: 'Check the URL and ref. For private repositories, sign in with Git Credential Manager or "gh auth login" first.',
       });
     }

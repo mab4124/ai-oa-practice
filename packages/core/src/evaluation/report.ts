@@ -35,7 +35,7 @@ export interface AssessmentReport {
   changedFiles: string[];
   integrity: IntegrityReport;
   diffStat: { files: number; insertions: number; deletions: number };
-  /** Commit recording the submitted state, under refs/repojudge/submissions/. */
+  /** Commit recording the submitted state, under refs/oa-practice/submissions/. */
   snapshotRef?: string;
   aiUsage: AiUsageSummary;
   feedback: string[];

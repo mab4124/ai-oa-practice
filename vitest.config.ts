@@ -3,7 +3,7 @@ import { defineConfig } from 'vitest/config';
 // Two projects:
 //   unit   - fast, no external services. Always runs.
 //   docker - exercises the real Docker engine. Each suite skips itself with a clear
-//            message when the daemon or the RepoJudge images are unavailable.
+//            message when the daemon or the AI OA Practice images are unavailable.
 export default defineConfig({
   test: {
     projects: [

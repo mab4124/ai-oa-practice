@@ -1,8 +1,8 @@
 {
-  "name": "repojudge",
+  "name": "ai-oa-practice",
   "version": "0.2.0",
   "private": true,
-  "description": "Local-first, repository-based software engineering assessment practice for VS Code.",
+  "description": "AI-assisted practice for online assessments (OAs) and coding interviews: repository challenges, sandboxed tests and a local AI tutor, in VS Code.",
   "license": "MIT",
   "engines": {
     "node": ">=22"
@@ -21,10 +21,10 @@
     "test:docker": "vitest run --project docker",
     "test:extension": "npm run build && node apps/vscode-extension/test/runTests.cjs",
     "lint": "eslint .",
-    "docker:build": "node apps/cli/dist/repojudge.cjs images build",
-    "verify:challenges": "node apps/cli/dist/repojudge.cjs challenges verify",
-    "db:migrate": "node apps/cli/dist/repojudge.cjs db migrate",
-    "doctor": "node apps/cli/dist/repojudge.cjs doctor",
+    "docker:build": "node apps/cli/dist/oa-practice.cjs images build",
+    "verify:challenges": "node apps/cli/dist/oa-practice.cjs challenges verify",
+    "db:migrate": "node apps/cli/dist/oa-practice.cjs db migrate",
+    "doctor": "node apps/cli/dist/oa-practice.cjs doctor",
     "package": "npm run build && node scripts/package-extension.mjs",
     "test:all": "npm run lint && npm run test && npm run test:extension && npm run verify:challenges",
     "setup": "node scripts/setup.mjs",

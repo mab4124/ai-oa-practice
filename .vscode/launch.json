@@ -2,21 +2,21 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Run RepoJudge Extension",
+      "name": "Run AI OA Practice Extension",
       "type": "extensionHost",
       "request": "launch",
       "args": ["--extensionDevelopmentPath=${workspaceFolder}/apps/vscode-extension"],
       "outFiles": ["${workspaceFolder}/apps/vscode-extension/dist/**/*.js"],
-      "preLaunchTask": "repojudge: bundle"
+      "preLaunchTask": "oa-practice: bundle"
     },
     {
-      "name": "Run RepoJudge Extension (isolated data dir)",
+      "name": "Run AI OA Practice Extension (isolated data dir)",
       "type": "extensionHost",
       "request": "launch",
       "args": ["--extensionDevelopmentPath=${workspaceFolder}/apps/vscode-extension"],
-      "env": { "REPOJUDGE_HOME": "${workspaceFolder}/.repojudge-dev" },
+      "env": { "OA_PRACTICE_HOME": "${workspaceFolder}/.oa-practice-dev" },
       "outFiles": ["${workspaceFolder}/apps/vscode-extension/dist/**/*.js"],
-      "preLaunchTask": "repojudge: bundle"
+      "preLaunchTask": "oa-practice: bundle"
     }
   ]
 }

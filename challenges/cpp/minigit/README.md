@@ -35,4 +35,4 @@
 
 ## Verifying
 
-`repojudge challenges verify minigit-object-storage`
+`oa-practice challenges verify minigit-object-storage`

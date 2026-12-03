@@ -221,7 +221,7 @@ describe('hash-based image tags', () => {
     const before = images.image('python-pytest');
     fs.writeFileSync(path.join(dir, 'python', 'run-tests.sh'), 'v2\n');
     expect(images.image('python-pytest')).not.toBe(before);
-    expect(images.image('python-pytest').startsWith('repojudge/runner-python:')).toBe(true);
+    expect(images.image('python-pytest').startsWith('oa-practice/runner-python:')).toBe(true);
   });
 });
 

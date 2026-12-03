@@ -49,7 +49,7 @@ You should not need to change the public API (class names, method names or signa
 ## Working on the challenge
 
 * Tests live in `tests/` and use an injected `ManualClock`; nothing sleeps.
-* Run the visible tests with **RepoJudge: Run Tests** (or `repojudge test`). They cover
+* Run the visible tests with **AI OA Practice: Run Tests** (or `oa-practice test`). They cover
   the basic behaviour. Your submission is also checked against additional tests for edge
   cases, so make the implementation correct rather than just making the visible tests
   pass.

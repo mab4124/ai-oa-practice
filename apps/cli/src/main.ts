@@ -5,21 +5,21 @@ import { parseArgs } from 'node:util';
 import {
   CATEGORY_LABELS,
   LANGUAGE_LABELS,
-  RepoJudge,
-  RepoJudgeError,
+  OaPractice,
+  OaPracticeError,
   errorMessage,
   prefixedConsoleLogger,
   type LogChannel,
-} from '@repojudge/core';
+} from '@ai-oa-practice/core';
 import { cmdAi, cmdDiff, cmdGithub, cmdImport, cmdReset, cmdResults, cmdSessions, cmdStart, cmdSubmit, cmdTest, cmdTrust, type Context as CommandContext } from './commands';
 import { color, print, printDoctor, printError, printVerification, table } from './output';
 import { runSetup } from './setup';
 
 const VERSION = '0.2.0';
 
-const HELP = `RepoJudge ${VERSION} - repository-based engineering practice, locally.
+const HELP = `AI OA Practice ${VERSION} - repository-based engineering practice, locally.
 
-Usage: repojudge <command> [options]
+Usage: oa-practice <command> [options]
 
 Setup
   setup [--yes]                  Guided first-time setup: checks, images, AI model
@@ -55,7 +55,7 @@ AI tutor (local Ollama)
   workspace contains the current directory, otherwise the newest active session.
 
 Global options
-  --data-dir <path>              Use a different data directory (default ~/.repojudge)
+  --data-dir <path>              Use a different data directory (default ~/.oa-practice)
   --json                         Machine-readable output where supported
   --verbose                      Log core activity to stderr
   -h, --help                     Show this help
@@ -64,7 +64,7 @@ Global options
 
 /** Locate the folder holding the built-in `challenges/` and `docker/` directories. */
 export function findAssetsDir(startDir: string): string {
-  const fromEnv = process.env.REPOJUDGE_ASSETS;
+  const fromEnv = process.env.OA_PRACTICE_ASSETS;
   if (fromEnv) return path.resolve(fromEnv);
   let dir = startDir;
   for (let i = 0; i < 6; i++) {
@@ -73,8 +73,8 @@ export function findAssetsDir(startDir: string): string {
     if (parent === dir) break;
     dir = parent;
   }
-  throw new RepoJudgeError('INVALID_INPUT', 'Could not find the RepoJudge challenges folder.', {
-    hint: 'Run the CLI from a RepoJudge checkout or set REPOJUDGE_ASSETS to its path.',
+  throw new OaPracticeError('INVALID_INPUT', 'Could not find the AI OA Practice challenges folder.', {
+    hint: 'Run the CLI from a AI OA Practice checkout or set OA_PRACTICE_ASSETS to its path.',
   });
 }
 
@@ -90,7 +90,7 @@ async function cmdDoctor(ctx: Context): Promise<number> {
 async function cmdSetup(ctx: Context): Promise<number> {
   const yes = ctx.values.yes === true;
   if (!yes && !process.stdin.isTTY) {
-    throw new RepoJudgeError('INVALID_INPUT', 'repojudge setup asks questions, but no terminal is attached.', {
+    throw new OaPracticeError('INVALID_INPUT', 'oa-practice setup asks questions, but no terminal is attached.', {
       hint: 'Re-run with --yes to accept the defaults.',
     });
   }
@@ -104,9 +104,9 @@ async function cmdSetup(ctx: Context): Promise<number> {
 
 async function cmdImages(ctx: Context): Promise<number> {
   const [sub, language] = ctx.positionals;
-  if (sub !== 'build') throw new RepoJudgeError('INVALID_INPUT', 'Usage: repojudge images build [cpp|python|nodejs]');
+  if (sub !== 'build') throw new OaPracticeError('INVALID_INPUT', 'Usage: oa-practice images build [cpp|python|nodejs]');
   const profiles = { cpp: 'cpp-cmake-ctest', python: 'python-pytest', nodejs: 'node-test' } as const;
-  if (language && !(language in profiles)) throw new RepoJudgeError('INVALID_INPUT', `Unknown language "${language}". Use cpp, python or nodejs.`);
+  if (language && !(language in profiles)) throw new OaPracticeError('INVALID_INPUT', `Unknown language "${language}". Use cpp, python or nodejs.`);
   const selected = language ? [profiles[language as keyof typeof profiles]] : undefined;
   print('Building execution images. This downloads base images the first time.');
   await ctx.core.buildImages(selected, (profile, line) => {
@@ -117,7 +117,7 @@ async function cmdImages(ctx: Context): Promise<number> {
 }
 
 async function cmdDb(ctx: Context): Promise<number> {
-  if (ctx.positionals[0] !== 'migrate') throw new RepoJudgeError('INVALID_INPUT', 'Usage: repojudge db migrate');
+  if (ctx.positionals[0] !== 'migrate') throw new OaPracticeError('INVALID_INPUT', 'Usage: oa-practice db migrate');
   const applied = ctx.core.db.migrate();
   print(applied.length ? `Applied migration(s): ${applied.join(', ')}` : 'The database is up to date.');
   print(`Schema version ${ctx.core.db.schemaVersion()} at ${ctx.core.paths.database}`);
@@ -143,7 +143,7 @@ async function cmdChallenges(ctx: Context): Promise<number> {
     return 0;
   }
   if (sub === 'show') {
-    if (!id) throw new RepoJudgeError('INVALID_INPUT', 'Usage: repojudge challenges show <challenge-id>');
+    if (!id) throw new OaPracticeError('INVALID_INPUT', 'Usage: oa-practice challenges show <challenge-id>');
     const c = core.catalog.get(id);
     print(color.bold(c.title));
     print(`${LANGUAGE_LABELS[c.language]} | ${c.difficulty} | ${CATEGORY_LABELS[c.category]} | about ${c.estimatedMinutes} minutes`);
@@ -168,7 +168,7 @@ async function cmdChallenges(ctx: Context): Promise<number> {
     else print(failures === 0 ? color.green(`All ${targets.length} challenge(s) verified.`) : color.red(`${failures} of ${targets.length} challenge(s) failed verification.`));
     return failures === 0 ? 0 : 1;
   }
-  throw new RepoJudgeError('INVALID_INPUT', `Unknown challenges command "${sub}".`);
+  throw new OaPracticeError('INVALID_INPUT', `Unknown challenges command "${sub}".`);
 }
 
 const COMMANDS: Record<string, (ctx: Context) => Promise<number>> = {
@@ -222,7 +222,7 @@ export async function main(argv: string[]): Promise<number> {
     });
   } catch (error) {
     printError(`error: ${errorMessage(error)}`);
-    printError('Run "repojudge --help" for usage.');
+    printError('Run "oa-practice --help" for usage.');
     return 2;
   }
 
@@ -239,14 +239,14 @@ export async function main(argv: string[]): Promise<number> {
   const handler = COMMANDS[command];
   if (!handler) {
     printError(`error: unknown command "${command}".`);
-    printError('Run "repojudge --help" for usage.');
+    printError('Run "oa-practice --help" for usage.');
     return 2;
   }
 
-  let core: RepoJudge | undefined;
+  let core: OaPractice | undefined;
   try {
     const channels = new Set<LogChannel>(values.verbose ? ['main', 'execution', 'ai', 'debug'] : []);
-    core = RepoJudge.open({
+    core = OaPractice.open({
       dataDir: values['data-dir'],
       assetsDir: findAssetsDir(__dirname),
       logger: prefixedConsoleLogger(channels),
@@ -255,7 +255,7 @@ export async function main(argv: string[]): Promise<number> {
     return await handler({ core, json: Boolean(values.json), positionals: rest, values });
   } catch (error) {
     printError(color.red(`error: ${errorMessage(error)}`));
-    if (error instanceof RepoJudgeError && error.hint) printError(error.hint);
+    if (error instanceof OaPracticeError && error.hint) printError(error.hint);
     if (values.verbose && error instanceof Error && error.stack) printError(error.stack);
     return 1;
   } finally {

@@ -55,7 +55,7 @@ export function hintLadder(highestUsed: number): HintStep[] {
   }));
 }
 
-const BASE_RULES = `You are the RepoJudge tutor, a guide for a student practising a repository-based software engineering assessment.
+const BASE_RULES = `You are the AI OA Practice tutor, a guide for a student practising a repository-based software engineering assessment.
 
 Your job is to help the student understand and solve the problem themselves.
 

@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { RepoJudge, errorMessage, isPathInside, type DeepPartial, type LogChannel, type Logger, type Session, type Settings } from '@repojudge/core';
+import { OaPractice, errorMessage, isPathInside, type DeepPartial, type LogChannel, type Logger, type Session, type Settings } from '@ai-oa-practice/core';
 
 export interface Channels {
   main: vscode.OutputChannel;
@@ -12,7 +12,7 @@ export interface Channels {
 
 /** Map VS Code settings onto the core's settings (VS Code wins over config/settings.json). */
 export function settingsFromConfiguration(): DeepPartial<Settings> {
-  const c = vscode.workspace.getConfiguration('repojudge');
+  const c = vscode.workspace.getConfiguration('oa-practice');
   return {
     gitPath: c.get<string>('git.path') || undefined,
     execution: { dockerPath: c.get<string>('docker.path') || undefined },
@@ -42,7 +42,7 @@ export function resolveAssetsDir(extensionPath: string, development: boolean): s
   if (development && fs.existsSync(path.join(repoRoot, 'challenges'))) return repoRoot;
   if (fs.existsSync(path.join(bundled, 'challenges'))) return bundled;
   if (fs.existsSync(path.join(repoRoot, 'challenges'))) return repoRoot;
-  throw new Error(`RepoJudge challenges were not found next to the extension (${extensionPath}).`);
+  throw new Error(`AI OA Practice challenges were not found next to the extension (${extensionPath}).`);
 }
 
 /**
@@ -50,7 +50,7 @@ export function resolveAssetsDir(extensionPath: string, development: boolean): s
  * and which session belongs to this window.
  */
 export class Host implements vscode.Disposable {
-  readonly core: RepoJudge;
+  readonly core: OaPractice;
   readonly channels: Channels;
   private session?: Session;
   private readonly sessionEmitter = new vscode.EventEmitter<Session | undefined>();
@@ -63,32 +63,32 @@ export class Host implements vscode.Disposable {
 
   constructor(readonly context: vscode.ExtensionContext) {
     this.channels = {
-      main: vscode.window.createOutputChannel('RepoJudge'),
-      ai: vscode.window.createOutputChannel('RepoJudge AI'),
-      execution: vscode.window.createOutputChannel('RepoJudge Execution'),
-      debug: vscode.window.createOutputChannel('RepoJudge Debug'),
+      main: vscode.window.createOutputChannel('AI OA Practice'),
+      ai: vscode.window.createOutputChannel('AI OA Practice Tutor'),
+      execution: vscode.window.createOutputChannel('AI OA Practice Execution'),
+      debug: vscode.window.createOutputChannel('AI OA Practice Debug'),
     };
     const logger: Logger = {
       log: (channel: LogChannel, message: string) => {
         this.channels[channel].appendLine(`[${new Date().toLocaleTimeString()}] ${message}`);
       },
     };
-    const dataDir = vscode.workspace.getConfiguration('repojudge').get<string>('dataDirectory') || undefined;
-    this.core = RepoJudge.open({
+    const dataDir = vscode.workspace.getConfiguration('oa-practice').get<string>('dataDirectory') || undefined;
+    this.core = OaPractice.open({
       dataDir,
       assetsDir: resolveAssetsDir(context.extensionPath, context.extensionMode !== vscode.ExtensionMode.Production),
       logger,
       settingsOverride: settingsFromConfiguration(),
     });
     if (this.core.settingsWarning) logger.log('main', this.core.settingsWarning);
-    logger.log('main', `RepoJudge data directory: ${this.core.paths.root}`);
+    logger.log('main', `AI OA Practice data directory: ${this.core.paths.root}`);
 
     this.disposables.push(
       vscode.workspace.onDidChangeConfiguration((event) => {
-        if (event.affectsConfiguration('repojudge')) {
+        if (event.affectsConfiguration('oa-practice')) {
           this.core.setSettingsOverride(settingsFromConfiguration());
-          if (event.affectsConfiguration('repojudge.dataDirectory')) {
-            void vscode.window.showInformationMessage('Reload the window to use the new RepoJudge data directory.');
+          if (event.affectsConfiguration('oaPractice.dataDirectory')) {
+            void vscode.window.showInformationMessage('Reload the window to use the new AI OA Practice data directory.');
           }
         }
       }),
@@ -123,8 +123,8 @@ export class Host implements vscode.Disposable {
 
   setSession(session: Session | undefined): void {
     this.session = session;
-    void vscode.commands.executeCommand('setContext', 'repojudge.hasSession', Boolean(session));
-    void vscode.commands.executeCommand('setContext', 'repojudge.sessionActive', session?.status === 'active');
+    void vscode.commands.executeCommand('setContext', 'oaPractice.hasSession', Boolean(session));
+    void vscode.commands.executeCommand('setContext', 'oaPractice.sessionActive', session?.status === 'active');
     this.sessionEmitter.fire(session);
   }
 

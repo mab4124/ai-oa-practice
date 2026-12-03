@@ -1,6 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { RepoJudgeError } from '../shared/errors';
+import { OaPracticeError } from '../shared/errors';
 import { isPathInside, resolveInside } from '../shared/paths';
 import { PathFilter } from './exclusions';
 import { extractImports, extractSymbols, fileKindOf, type FileKind, type SymbolInfo } from './symbols';
@@ -273,14 +273,14 @@ export class RepositoryIndex {
     const normalized = relPath.split(path.sep).join('/').replace(/^\.\//, '');
     const abs = resolveInside(this.root, normalized, 'file');
     if (!isPathInside(abs, this.root) || this.filter.isExcluded(normalized)) {
-      throw new RepoJudgeError('PATH_OUTSIDE_ROOT', `The tutor is not allowed to read ${normalized}.`);
+      throw new OaPracticeError('PATH_OUTSIDE_ROOT', `The tutor is not allowed to read ${normalized}.`);
     }
     let text = this.contents.get(normalized);
     if (text === undefined) {
-      if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) throw new RepoJudgeError('INVALID_INPUT', `No such file: ${normalized}`);
+      if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) throw new OaPracticeError('INVALID_INPUT', `No such file: ${normalized}`);
       const buffer = fs.readFileSync(abs);
       if (buffer.length > this.options.maxFileBytes || looksBinary(buffer)) {
-        throw new RepoJudgeError('INVALID_INPUT', `${normalized} is binary or too large to read.`);
+        throw new OaPracticeError('INVALID_INPUT', `${normalized} is binary or too large to read.`);
       }
       text = buffer.toString('utf8');
     }

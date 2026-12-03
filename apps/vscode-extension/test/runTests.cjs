@@ -8,15 +8,15 @@ const { runTests } = require('@vscode/test-electron');
 async function main() {
   const extensionDevelopmentPath = path.resolve(__dirname, '..');
   const extensionTestsPath = path.resolve(__dirname, 'suite', 'index.cjs');
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'repojudge-ext-test-'));
-  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'repojudge-ext-user-'));
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'oa-practice-ext-test-'));
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'oa-practice-ext-user-'));
   try {
     await runTests({
       version: process.env.VSCODE_TEST_VERSION || 'stable',
       extensionDevelopmentPath,
       extensionTestsPath,
       launchArgs: ['--disable-extensions', '--disable-workspace-trust', `--user-data-dir=${userDataDir}`],
-      extensionTestsEnv: { REPOJUDGE_HOME: dataDir },
+      extensionTestsEnv: { OA_PRACTICE_HOME: dataDir },
     });
   } finally {
     fs.rmSync(dataDir, { recursive: true, force: true });

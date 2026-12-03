@@ -99,7 +99,7 @@ Every challenge must have:
 
 ```bash
 npm run build
-node apps/cli/dist/repojudge.cjs challenges verify <id>   # or no id for all built-in
+node apps/cli/dist/oa-practice.cjs challenges verify <id>   # or no id for all built-in
 ```
 
 Verification checks the structure, then in Docker: the starter builds or parses, its tests
@@ -110,6 +110,6 @@ the time limits. A challenge is not done until this passes.
 
 ## Imported challenges
 
-`repojudge import` and `github import` create minimal bundles in the data directory
+`oa-practice import` and `github import` create minimal bundles in the data directory
 (`source: imported`, no evaluation tests or solution). They are listed with the built-in
 ones and require a trust confirmation before their tests run.

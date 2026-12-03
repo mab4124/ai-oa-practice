@@ -43,7 +43,7 @@ specified in `README.md`. Keep the public headers' interfaces unchanged.
 
 ## Working on the challenge
 
-* Build and run the visible tests with **RepoJudge: Run Tests** (or `repojudge test`).
+* Build and run the visible tests with **AI OA Practice: Run Tests** (or `oa-practice test`).
   Compilation happens inside the sandbox; you do not need a local compiler.
 * Each `tests/test_*.cpp` file is one test executable. The tiny harness in
   `tests/rj_test.hpp` reports one line per test case.

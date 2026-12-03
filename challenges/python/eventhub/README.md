@@ -39,4 +39,4 @@ The design intentionally avoids threads so that every test is deterministic.
 
 ## Verifying
 
-`repojudge challenges verify eventhub-reliable-delivery`
+`oa-practice challenges verify eventhub-reliable-delivery`

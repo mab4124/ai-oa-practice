@@ -39,4 +39,4 @@ a 400.
 
 ## Verifying
 
-`repojudge challenges verify tinyrouter-http-routing`
+`oa-practice challenges verify tinyrouter-http-routing`

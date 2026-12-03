@@ -35,6 +35,6 @@
 
 ## Verifying
 
-`repojudge challenges verify cachebox-cache-invalidation` checks that the starter fails,
+`oa-practice challenges verify cachebox-cache-invalidation` checks that the starter fails,
 and that the starter plus the `solution/` overlay passes every visible and evaluation
 test.

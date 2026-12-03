@@ -1,6 +1,6 @@
 // Bundles the CLI and the VS Code extension with esbuild.
 //
-// @repojudge/core is consumed as TypeScript source and bundled into each app, so there is
+// @ai-oa-practice/core is consumed as TypeScript source and bundled into each app, so there is
 // no separate build step for it. The SQLite WebAssembly binary is copied next to each
 // bundle because the driver loads it from its own directory at runtime.
 import { build, context } from 'esbuild';
@@ -36,7 +36,7 @@ const targets = [
   {
     name: 'cli',
     entry: join(root, 'apps/cli/src/main.ts'),
-    outfile: join(root, 'apps/cli/dist/repojudge.cjs'),
+    outfile: join(root, 'apps/cli/dist/oa-practice.cjs'),
     options: { banner: { js: '#!/usr/bin/env node' } },
   },
   {

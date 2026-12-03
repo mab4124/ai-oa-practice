@@ -45,4 +45,4 @@ cases). The starter passes 20 of 44 in total; the starter with the solution over
 
 ## Verifying
 
-`repojudge challenges verify loglens-log-aggregation`
+`oa-practice challenges verify loglens-log-aggregation`

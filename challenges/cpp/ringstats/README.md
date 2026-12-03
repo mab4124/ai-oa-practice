@@ -34,4 +34,4 @@
 
 ## Verifying
 
-`repojudge challenges verify ringstats-rolling-statistics`
+`oa-practice challenges verify ringstats-rolling-statistics`

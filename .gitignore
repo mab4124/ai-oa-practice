@@ -9,9 +9,9 @@ coverage/
 # Assets copied into the extension folder at package time (source of truth is the repo root)
 apps/vscode-extension/bundled/
 
-# Local RepoJudge data created by tests or dev runs
-.repojudge/
-.repojudge-dev/
+# Local AI OA Practice data created by tests or dev runs
+.oa-practice/
+.oa-practice-dev/
 
 # Build output from running challenges locally outside Docker
 challenges/**/build/

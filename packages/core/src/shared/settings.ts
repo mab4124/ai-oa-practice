@@ -19,7 +19,7 @@ export const DEFAULT_RESOURCE_LIMITS: ResourceLimits = {
 const aiSettingsSchema = z.object({
   enabled: z.boolean().default(true),
   endpoint: z.string().default('http://localhost:11434'),
-  /** Empty means "not chosen yet". RepoJudge never picks or downloads a model by itself. */
+  /** Empty means "not chosen yet". AI OA Practice never picks or downloads a model by itself. */
   model: z.string().default(''),
   temperature: z.number().min(0).max(2).default(0.2),
   /** Context window requested from Ollama (num_ctx), in tokens. */

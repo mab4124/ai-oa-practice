@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { RepoJudge, parseGitHubUrl, validateRef, detectProfile } from '../../src/index';
+import { OaPractice, parseGitHubUrl, validateRef, detectProfile } from '../../src/index';
 import { cleanupTempDirs, makeChallengeBundle, tempDir, writeFiles } from '../helpers';
 
 afterAll(cleanupTempDirs);
@@ -26,7 +26,7 @@ describe('local repository import', () => {
   it('creates an imported challenge without modifying the source and requires trust before running', async () => {
     const assets = tempDir('rj-assets-');
     makeChallengeBundle(path.join(assets, 'challenges'));
-    const core = RepoJudge.open({ dataDir: tempDir('rj-data-'), assetsDir: assets });
+    const core = OaPractice.open({ dataDir: tempDir('rj-data-'), assetsDir: assets });
     const source = tempDir('rj-src-');
     writeFiles(source, {
       'package.json': '{"name":"x"}',
@@ -56,7 +56,7 @@ describe('local repository import', () => {
   it('refuses a missing tests directory', async () => {
     const assets = tempDir('rj-assets-');
     makeChallengeBundle(path.join(assets, 'challenges'));
-    const core = RepoJudge.open({ dataDir: tempDir('rj-data-'), assetsDir: assets });
+    const core = OaPractice.open({ dataDir: tempDir('rj-data-'), assetsDir: assets });
     const source = tempDir('rj-src-');
     writeFiles(source, { 'main.py': 'print(1)\n' });
     await expect(core.importLocal(source, { title: 'No tests', description: 'There are no tests here.', profile: 'python-pytest', testsDir: 'tests' })).rejects.toThrow(/does not exist/);

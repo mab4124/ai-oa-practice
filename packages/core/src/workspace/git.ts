@@ -1,8 +1,10 @@
-import { RepoJudgeError } from '../shared/errors';
+import { OaPracticeError } from '../shared/errors';
 import { redactSecrets } from '../shared/logger';
 import { runProcess, type ProcessResult } from '../shared/process';
 
-export const STARTER_REF = 'refs/repojudge/starter';
+export const STARTER_REF = 'refs/oa-practice/starter';
+/** Where workspaces created before the rename (as RepoJudge) recorded their starter state. */
+export const LEGACY_STARTER_REF = 'refs/repojudge/starter';
 
 export interface GitRunOptions {
   timeoutMs?: number;
@@ -15,7 +17,7 @@ export interface GitRunOptions {
 
 /**
  * Thin wrapper over the git CLI. Arguments are always passed as an array.
- * RepoJudge never runs `git push`; there is deliberately no method for it.
+ * AI OA Practice never runs `git push`; there is deliberately no method for it.
  */
 export class GitClient {
   constructor(private readonly gitPath: string = 'git') {}
@@ -31,21 +33,21 @@ export class GitClient {
     });
   }
 
-  /** Run git and throw a RepoJudgeError when it fails. Returns stdout. */
+  /** Run git and throw a OaPracticeError when it fails. Returns stdout. */
   async run(cwd: string, args: readonly string[], options: GitRunOptions = {}): Promise<string> {
     const result = await this.raw(cwd, args, options);
     if (result.spawnError) {
-      throw new RepoJudgeError('GIT_UNAVAILABLE', 'Git could not be started.', {
+      throw new OaPracticeError('GIT_UNAVAILABLE', 'Git could not be started.', {
         hint: 'Install Git and make sure it is on PATH, or set the gitPath setting.',
         cause: result.spawnError,
       });
     }
     if (result.timedOut) {
-      throw new RepoJudgeError('GIT_FAILED', `git ${args[0] ?? ''} timed out.`);
+      throw new OaPracticeError('GIT_FAILED', `git ${args[0] ?? ''} timed out.`);
     }
     if (result.exitCode !== 0) {
       const detail = redactSecrets((result.stderr || result.stdout).trim()).split('\n').slice(-6).join('\n');
-      throw new RepoJudgeError('GIT_FAILED', `git ${args[0] ?? ''} failed: ${detail}`);
+      throw new OaPracticeError('GIT_FAILED', `git ${args[0] ?? ''} failed: ${detail}`);
     }
     return result.stdout;
   }
@@ -83,9 +85,9 @@ export class GitClient {
 /** Identity used only for the commit that records the starter state of a workspace. */
 export const BASELINE_IDENTITY = [
   '-c',
-  'user.name=RepoJudge',
+  'user.name=AI OA Practice',
   '-c',
-  'user.email=repojudge@localhost',
+  'user.email=oa-practice@localhost',
   '-c',
   'commit.gpgsign=false',
   '-c',

@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import type { AssessmentReport } from '@repojudge/core';
+import type { AssessmentReport } from '@ai-oa-practice/core';
 import type { Host } from '../host';
 import { webviewHtml } from './webview';
 
@@ -24,7 +24,7 @@ export class ResultsViewProvider implements vscode.WebviewViewProvider {
     configure(view.webview, this.host);
     view.webview.onDidReceiveMessage((m: { type: string; sessionId?: string }) => {
       if (m.type === 'ready') this.show(this.shownSessionId ?? this.host.currentSession?.id);
-      if (m.type === 'openPanel' && m.sessionId) void vscode.commands.executeCommand('repojudge.openReport', m.sessionId);
+      if (m.type === 'openPanel' && m.sessionId) void vscode.commands.executeCommand('oaPractice.openReport', m.sessionId);
     });
   }
 
@@ -38,7 +38,7 @@ export class ResultsViewProvider implements vscode.WebviewViewProvider {
 function configure(webview: vscode.Webview, host: Host): void {
   webview.options = { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(host.context.extensionUri, 'media')] };
   webview.html = webviewHtml(webview, host.context.extensionUri, {
-    title: 'RepoJudge Assessment Report',
+    title: 'AI OA Practice Assessment Report',
     scripts: ['report.js'],
     body: '<div id="report" class="report"><p class="muted">Submit a session to see its assessment report here.</p></div>',
   });
@@ -54,7 +54,7 @@ export function openReportPanel(host: Host, report: AssessmentReport): void {
     void existing.webview.postMessage({ type: 'report', report, compact: false, sessionId: report.sessionId });
     return;
   }
-  const panel = vscode.window.createWebviewPanel('repojudge.report', `Report: ${report.challengeTitle.split(':')[0]}`, vscode.ViewColumn.Active, {
+  const panel = vscode.window.createWebviewPanel('oaPractice.report', `Report: ${report.challengeTitle.split(':')[0]}`, vscode.ViewColumn.Active, {
     enableScripts: true,
     localResourceRoots: [vscode.Uri.joinPath(host.context.extensionUri, 'media')],
   });

@@ -1,6 +1,6 @@
 (function () {
   const vscode = acquireVsCodeApi();
-  const md = window.RepoJudgeMarkdown;
+  const md = window.OaPracticeMarkdown;
   const esc = md.escapeHtml;
   const root = document.getElementById('details');
 

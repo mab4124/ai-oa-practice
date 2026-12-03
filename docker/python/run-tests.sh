@@ -1,5 +1,5 @@
 #!/bin/sh
-# RepoJudge Python runner (profile: python-pytest).
+# AI OA Practice Python runner (profile: python-pytest).
 #
 # Usage: run-tests.sh <nonce> <build_timeout_s> <suite_timeout_s> <case_timeout_s> <suite>=<files> ...
 #
@@ -44,7 +44,7 @@ emit_report() {
 }
 
 # A file that does not parse would only surface as a confusing collection error.
-phase syntax 60 python /opt/repojudge/syntax_check.py /workspace || exit 0
+phase syntax 60 python /opt/oa-practice/syntax_check.py /workspace || exit 0
 
 # Objective lint: syntax-level errors and pyflakes findings only, ignoring repo config so
 # the result is the same for every candidate. Informational; never stops the run.

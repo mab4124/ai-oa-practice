@@ -35,4 +35,4 @@
 
 ## Verifying
 
-`repojudge challenges verify rateguard-rate-limiting`
+`oa-practice challenges verify rateguard-rate-limiting`

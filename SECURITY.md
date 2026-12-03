@@ -8,7 +8,7 @@ reproduce and the affected version. We aim to respond within a week.
 
 ## Threat model
 
-RepoJudge is a **local, single-user practice tool**. It protects you against:
+AI OA Practice is a **local, single-user practice tool**. It protects you against:
 
 - accidental damage from the code you or an imported repository run (sandboxed execution
   with no network and resource limits),
@@ -24,7 +24,7 @@ It does **not** protect against:
 - a determined attacker escaping a Docker container through a kernel or runtime
   vulnerability - Docker is not a perfect security boundary;
 - the machine's owner reading evaluation tests or solutions from disk, querying Ollama
-  directly, or modifying RepoJudge - nothing on a machine you control can be secret from
+  directly, or modifying AI OA Practice - nothing on a machine you control can be secret from
   you;
 - malicious repositories you choose to trust and run.
 
@@ -40,9 +40,9 @@ It does **not** protect against:
 
 - No telemetry, no accounts, no cloud database.
 - Session data, test results, reports and AI usage metrics are stored in a local SQLite
-  database (`~/.repojudge/data/database.sqlite`). Tutor conversations are kept in memory
+  database (`~/.oa-practice/data/database.sqlite`). Tutor conversations are kept in memory
   only.
-- RepoJudge never stores Git or GitHub credentials; cloning uses your system Git
+- AI OA Practice never stores Git or GitHub credentials; cloning uses your system Git
   credential helper. It never pushes.
 - If future features need secrets they will use VS Code SecretStorage.
 

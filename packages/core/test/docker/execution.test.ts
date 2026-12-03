@@ -5,7 +5,7 @@ import { REPO_ROOT, cleanupTempDirs, tempDir, writeFiles } from '../helpers';
 
 /**
  * Integration tests against the real Docker engine. They are skipped (with a message)
- * when Docker or the RepoJudge images are not available, e.g. on CI without Docker.
+ * when Docker or the AI OA Practice images are not available, e.g. on CI without Docker.
  */
 const docker = new DockerManager('docker', silentLogger);
 const images = new ExecutionImages(path.join(REPO_ROOT, 'docker'));
@@ -24,10 +24,10 @@ async function availability(): Promise<string | undefined> {
 }
 const skipReason = await availability();
 const ready = skipReason === undefined;
-// CI sets REPOJUDGE_REQUIRE_DOCKER so that a missing engine or image fails the run
+// CI sets OA_PRACTICE_REQUIRE_DOCKER so that a missing engine or image fails the run
 // instead of silently skipping every sandbox test.
-if (!ready && process.env.REPOJUDGE_REQUIRE_DOCKER === '1') {
-  throw new Error(`REPOJUDGE_REQUIRE_DOCKER is set but the Docker suites cannot run: ${skipReason}`);
+if (!ready && process.env.OA_PRACTICE_REQUIRE_DOCKER === '1') {
+  throw new Error(`OA_PRACTICE_REQUIRE_DOCKER is set but the Docker suites cannot run: ${skipReason}`);
 }
 
 afterAll(cleanupTempDirs);

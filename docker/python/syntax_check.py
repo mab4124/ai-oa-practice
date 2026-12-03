@@ -1,6 +1,6 @@
 """Compile every Python file under a directory without writing bytecode.
 
-Exit status 0 when every file parses, 1 otherwise. Used by the RepoJudge Python runner
+Exit status 0 when every file parses, 1 otherwise. Used by the AI OA Practice Python runner
 because the source tree is mounted read-only, which rules out ``compileall``.
 """
 

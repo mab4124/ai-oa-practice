@@ -1,4 +1,4 @@
-import type { DoctorReport, ExecutionResult, ChallengeVerification } from '@repojudge/core';
+import type { DoctorReport, ExecutionResult, ChallengeVerification } from '@ai-oa-practice/core';
 
 const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
 

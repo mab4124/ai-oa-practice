@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { DOCTOR_FIXES, DockerManager, ExecutionImages, RepoJudge, doctorProblems, silentLogger, type DoctorCheck, type DoctorReport } from '../../src/index';
+import { DOCTOR_FIXES, DockerManager, ExecutionImages, OaPractice, doctorProblems, silentLogger, type DoctorCheck, type DoctorReport } from '../../src/index';
 import { cleanupTempDirs, makeChallengeBundle, tempDir } from '../helpers';
 
 afterAll(cleanupTempDirs);
@@ -41,7 +41,7 @@ describe('doctor fixes', () => {
   it('suggests downloading Docker when the docker command is missing and the Ollama guide when Ollama is down', async () => {
     const assets = tempDir('rj-assets-');
     makeChallengeBundle(path.join(assets, 'challenges'));
-    const core = RepoJudge.open({
+    const core = OaPractice.open({
       dataDir: tempDir('rj-data-'),
       assetsDir: assets,
       settingsOverride: {
@@ -108,14 +108,14 @@ describe('execution image checks', () => {
         'case "$1 $2" in',
         '  "version --format") echo 29.3.0 ;;',
         `  "image inspect") [ "$5" = "${cppImage}" ] && echo sha256:abc && exit 0; exit 1 ;;`,
-        '  "image ls") [ "$5" = "repojudge/runner-python" ] && printf "1\\n<none>\\n"; exit 0 ;;',
+        '  "image ls") [ "$5" = "oa-practice/runner-python" ] && printf "1\\n<none>\\n"; exit 0 ;;',
         '  *) exit 1 ;;',
         'esac',
         '',
       ].join('\n'),
       { mode: 0o755 },
     );
-    const withFake = RepoJudge.open({
+    const withFake = OaPractice.open({
       dataDir: tempDir('rj-data-'),
       assetsDir: assets,
       settingsOverride: { ai: { enabled: false }, execution: { dockerPath: docker } },
@@ -126,7 +126,7 @@ describe('execution image checks', () => {
       expect(byId.get('image-cpp')).toMatchObject({ status: 'ok', detail: cppImage });
       const python = byId.get('image-python');
       expect(python).toMatchObject({ status: 'warning', outdated: true, fixes: ['build-images'] });
-      expect(python?.detail).toContain('images out of date: repojudge/runner-python:1');
+      expect(python?.detail).toContain('images out of date: oa-practice/runner-python:1');
       expect(python?.detail).toContain(withFake.imageFor('python-pytest'));
       const node = byId.get('image-nodejs');
       expect(node).toMatchObject({ status: 'warning', detail: `${withFake.imageFor('node-test')} is not built` });

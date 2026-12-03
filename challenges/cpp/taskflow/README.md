@@ -36,4 +36,4 @@ reported as failing cases, not as infrastructure errors.
 
 ## Verifying
 
-`repojudge challenges verify taskflow-concurrent-scheduler`
+`oa-practice challenges verify taskflow-concurrent-scheduler`

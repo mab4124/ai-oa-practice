@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   ADAPTERS,
-  RepoJudgeError,
+  OaPracticeError,
   defaultSettings,
   mergeSettings,
   type DeepPartial,
@@ -12,7 +12,7 @@ import {
   type OllamaModel,
   type RunnerProfile,
   type Settings,
-} from '@repojudge/core';
+} from '@ai-oa-practice/core';
 import { FIRST_CHALLENGE_ID, missingImageProfiles, runSetup, type SetupCore, type SetupIo } from '../src/setup';
 
 const REPO_ROOT = path.resolve(__dirname, '../../..');
@@ -75,7 +75,7 @@ function fakeCore(options: FakeOptions = {}) {
     },
     async buildImages(profiles, onLine) {
       state.buildCalls.push(profiles ?? []);
-      if (options.buildFails) throw new RepoJudgeError('DOCKER_UNAVAILABLE', 'network unreachable', { hint: 'Check your connection.' });
+      if (options.buildFails) throw new OaPracticeError('DOCKER_UNAVAILABLE', 'network unreachable', { hint: 'Check your connection.' });
       for (const profile of profiles ?? []) {
         onLine?.(profile, 'Step 1/5');
         built.add(ADAPTERS[profile].dockerContext);
@@ -122,7 +122,7 @@ const MODELS: OllamaModel[] = [
   { name: 'llama3.2:3b', parameterSize: '3.2B' },
 ];
 
-describe('repojudge setup', () => {
+describe('oa-practice setup', () => {
   it('builds only the missing images and selects the chosen model', async () => {
     const { core, state } = fakeCore({ missingImages: ['python', 'nodejs'], models: MODELS });
     const { io, output, questions } = scriptedIo(['y', '2']);
@@ -133,11 +133,11 @@ describe('repojudge setup', () => {
     expect(state.buildCalls).toEqual([['python-pytest', 'node-test']]);
     expect(state.saved).toEqual([{ ai: { model: 'llama3.2:3b' } }]);
     const text = output();
-    expect(text).toContain('Missing execution images: repojudge/runner-python');
+    expect(text).toContain('Missing execution images: oa-practice/runner-python');
     expect(text).toContain('Tests run in a prepared Docker image per language');
     expect(text).toContain('1. qwen2.5-coder:7b (7.6B, 4.7 GB)');
     expect(text).toContain('The tutor will use llama3.2:3b.');
-    expect(text.trimEnd().endsWith(`repojudge start ${FIRST_CHALLENGE_ID}`)).toBe(true);
+    expect(text.trimEnd().endsWith(`oa-practice start ${FIRST_CHALLENGE_ID}`)).toBe(true);
   });
 
   it('rebuilds out-of-date images and says why', async () => {
@@ -146,8 +146,8 @@ describe('repojudge setup', () => {
     expect(await runSetup(core, io, { yes: true })).toBe(0);
     expect(state.buildCalls).toEqual([['cpp-cmake-ctest', 'python-pytest']]);
     const text = output();
-    expect(text).toContain('Missing execution images: repojudge/runner-cpp:0123456789ab.');
-    expect(text).toContain('Out-of-date execution images (a Dockerfile or runner script changed): repojudge/runner-python:0123456789ab.');
+    expect(text).toContain('Missing execution images: oa-practice/runner-cpp:0123456789ab.');
+    expect(text).toContain('Out-of-date execution images (a Dockerfile or runner script changed): oa-practice/runner-python:0123456789ab.');
     expect(text).toContain('Its Dockerfile or runner script changed since this image was built');
   });
 
@@ -182,7 +182,7 @@ describe('repojudge setup', () => {
     expect(state.saved).toEqual([]);
     expect(output()).toContain('Please answer y or n.');
     expect(output()).toContain('Please enter a number from 1 to 2, or s to skip.');
-    expect(output()).toContain('repojudge images build');
+    expect(output()).toContain('oa-practice images build');
     expect(code).toBe(2);
   });
 
@@ -192,7 +192,7 @@ describe('repojudge setup', () => {
     expect(await runSetup(core, io, { yes: false })).toBe(0);
     expect(questions).toEqual([]);
     expect(state.saved).toEqual([]);
-    expect(output()).toContain('RepoJudge never downloads a model by itself');
+    expect(output()).toContain('AI OA Practice never downloads a model by itself');
     expect(output()).toContain('ollama pull qwen2.5-coder:7b');
   });
 
@@ -222,7 +222,7 @@ describe('repojudge setup', () => {
     expect(state.buildCalls).toEqual([]);
     expect(output()).toContain('Your code and its tests run inside Docker containers');
     expect(output()).toContain('Docker is not running, so the execution images cannot be built now.');
-    expect(output()).toContain(`repojudge start ${FIRST_CHALLENGE_ID}`);
+    expect(output()).toContain(`oa-practice start ${FIRST_CHALLENGE_ID}`);
   });
 
   it('reports a failed image build and exits with 2', async () => {
@@ -239,7 +239,7 @@ describe('repojudge setup', () => {
     expect(await runSetup(core, io, { yes: true })).toBe(1);
     expect(output()).toContain('Every challenge is a Git repository');
     expect(output()).toContain('What to do: Install Git');
-    expect(output()).not.toContain('repojudge start');
+    expect(output()).not.toContain('oa-practice start');
   });
 
   it('maps missing image checks to runner profiles', () => {

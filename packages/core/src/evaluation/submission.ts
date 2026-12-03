@@ -7,7 +7,7 @@ import type { TestRunner } from '../execution/runner';
 import type { AiEventStore, SubmissionStore, TestRunStore } from '../persistence/stores';
 import type { SessionManager } from '../sessions/sessionManager';
 import { computeTimer } from '../sessions/sessionManager';
-import { RepoJudgeError } from '../shared/errors';
+import { OaPracticeError } from '../shared/errors';
 import type { Logger } from '../shared/logger';
 import type { Challenge, ResourceLimits, Session } from '../shared/types';
 import { BASELINE_IDENTITY, type GitClient } from '../workspace/git';
@@ -39,7 +39,7 @@ export interface SubmitOptions {
 /**
  * Record the working tree as a commit without touching the candidate's index, HEAD or
  * files: a temporary index file is used and the commit is only referenced from
- * refs/repojudge/submissions/<n>.
+ * refs/oa-practice/submissions/<n>.
  */
 async function snapshotWorkingTree(git: GitClient, workspace: string, tmpDir: string, label: string): Promise<string | undefined> {
   const indexFile = path.join(tmpDir, `index-${process.pid}-${Date.now()}`);
@@ -48,8 +48,8 @@ async function snapshotWorkingTree(git: GitClient, workspace: string, tmpDir: st
     await git.run(workspace, ['read-tree', 'HEAD'], { env });
     await git.run(workspace, ['add', '--all', '--', '.'], { env });
     const tree = (await git.run(workspace, ['write-tree'], { env })).trim();
-    const commit = (await git.run(workspace, [...BASELINE_IDENTITY, 'commit-tree', tree, '-p', 'HEAD', '-m', `RepoJudge submission ${label}`], { env })).trim();
-    const ref = `refs/repojudge/submissions/${label}`;
+    const commit = (await git.run(workspace, [...BASELINE_IDENTITY, 'commit-tree', tree, '-p', 'HEAD', '-m', `AI OA Practice submission ${label}`], { env })).trim();
+    const ref = `refs/oa-practice/submissions/${label}`;
     await git.run(workspace, ['update-ref', ref, commit]);
     return ref;
   } catch {
@@ -66,7 +66,7 @@ async function snapshotWorkingTree(git: GitClient, workspace: string, tmpDir: st
 export async function submitSession(deps: SubmissionDeps, session: Session, challenge: Challenge, options: SubmitOptions): Promise<AssessmentReport> {
   deps.sessions.assertActive(session);
   if (!deps.sessions.workspaceExists(session)) {
-    throw new RepoJudgeError('WORKSPACE_MISSING', `The workspace for session ${session.id} no longer exists.`);
+    throw new OaPracticeError('WORKSPACE_MISSING', `The workspace for session ${session.id} no longer exists.`);
   }
 
   // 1. Stop the timer: the submission time is fixed before any slow work starts.
@@ -103,7 +103,7 @@ export async function submitSession(deps: SubmissionDeps, session: Session, chal
   }
   if (result.status === 'infrastructure-error') {
     // Nothing is recorded: the session stays open so the candidate can submit again.
-    throw new RepoJudgeError('EXECUTION_FAILED', result.infrastructureMessage ?? 'The evaluation could not run.', {
+    throw new OaPracticeError('EXECUTION_FAILED', result.infrastructureMessage ?? 'The evaluation could not run.', {
       hint: 'Your session is still open. Fix the problem (e.g. start Docker) and submit again.',
     });
   }
