@@ -16,6 +16,7 @@ import {
   toCandidateView,
   clampLimits,
   defaultSettings,
+  makeReadableBySandbox,
   type ExecutionResult,
   type RunnerProfile,
 } from '../../src/index';
@@ -221,5 +222,37 @@ describe('hash-based image tags', () => {
     fs.writeFileSync(path.join(dir, 'python', 'run-tests.sh'), 'v2\n');
     expect(images.image('python-pytest')).not.toBe(before);
     expect(images.image('python-pytest').startsWith('repojudge/runner-python:')).toBe(true);
+  });
+});
+
+describe('sandbox mount permissions', () => {
+  // POSIX modes only mean something off Windows; CI runs this on Linux.
+  it.skipIf(process.platform === 'win32')('lets the non-root sandbox user read a private source tree', () => {
+    const root = tempDir('rj-perm-');
+    writeFiles(root, { 'src/a.py': 'x = 1\n', 'run.sh': '#!/bin/sh\n', '.git/config': '[core]\n' });
+    fs.chmodSync(path.join(root, 'src/a.py'), 0o600);
+    fs.chmodSync(path.join(root, 'run.sh'), 0o700);
+    fs.chmodSync(path.join(root, '.git/config'), 0o600);
+    fs.chmodSync(path.join(root, 'src'), 0o700);
+    fs.chmodSync(root, 0o700);
+
+    makeReadableBySandbox(root);
+
+    const mode = (p: string): number => fs.statSync(path.join(root, p)).mode & 0o777;
+    expect(mode('.')).toBe(0o755);
+    expect(mode('src')).toBe(0o755);
+    expect(mode('src/a.py')).toBe(0o644);
+    // Read is added, but execute is never added to files and existing bits are kept.
+    expect(mode('run.sh')).toBe(0o744);
+    // The sandbox never reads .git, so it is left alone.
+    expect(mode('.git/config')).toBe(0o600);
+  });
+
+  it('does nothing on Windows', () => {
+    const root = tempDir('rj-perm-');
+    writeFiles(root, { 'a.txt': 'a' });
+    const before = fs.statSync(path.join(root, 'a.txt')).mode;
+    makeReadableBySandbox(root, 'win32');
+    expect(fs.statSync(path.join(root, 'a.txt')).mode).toBe(before);
   });
 });

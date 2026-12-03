@@ -49,6 +49,46 @@ export interface ContainerOutcome {
 }
 
 /**
+ * The sandbox runs as uid 10001, which on Linux and macOS is not the owner of the mounted
+ * files. Folders created with mkdtemp (mode 0700) or files with a restrictive umask would be
+ * unreadable inside the container, so every run would fail as an infrastructure error. This
+ * adds read permission for everyone (and search permission on folders) inside the source tree,
+ * never write or execute permission on files. `.git` is skipped because the sandbox never
+ * reads it, and symbolic links are left alone. Windows bind mounts ignore POSIX modes.
+ */
+export function makeReadableBySandbox(root: string, platform: NodeJS.Platform = process.platform): void {
+  if (platform === 'win32') return;
+  const visit = (dir: string): void => {
+    widen(dir, 0o555);
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isSymbolicLink()) continue;
+      if (entry.isDirectory()) {
+        if (entry.name !== '.git') visit(full);
+      } else if (entry.isFile()) {
+        widen(full, 0o444);
+      }
+    }
+  };
+  visit(root);
+}
+
+function widen(target: string, bits: number): void {
+  try {
+    const mode = fs.statSync(target).mode & 0o7777;
+    if ((mode & bits) !== bits) fs.chmodSync(target, mode | bits);
+  } catch {
+    // Not our file or already gone: Docker reports the real problem if it matters.
+  }
+}
+
+/**
  * The only place RepoJudge talks to Docker. Every invocation is `docker <argument array>`
  * with no shell in between, and candidate containers always get the same hardening flags.
  */
@@ -135,6 +175,8 @@ export class DockerManager {
         hint: 'Move the RepoJudge data directory to a path without those characters.',
       });
     }
+
+    makeReadableBySandbox(sourceDir);
 
     const containerName = `repojudge-${randomBytes(8).toString('hex')}`;
     const { limits } = spec;
